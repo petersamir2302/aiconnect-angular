@@ -1,0 +1,139 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { installWallet } from './wallet';
+
+// A card ignores a click in its first half second, which was meant for what stood there before.
+const CARD_SETTLES_MS = 600;
+
+async function openChat(page: Page): Promise<void> {
+  const open = page.getByRole('button', { name: /Ask the assistant|اسأل المساعد/ });
+  if (await open.isVisible()) {
+    await open.click();
+  }
+}
+
+async function ask(page: Page, question: string): Promise<void> {
+  await page.locator('#question').fill(question);
+  await page.locator('#question').press('Enter');
+}
+
+async function answerCard(page: Page, answer: 'Approve' | 'Decline'): Promise<void> {
+  const button = page.getByRole('button', { name: answer });
+  await button.waitFor();
+  await page.waitForTimeout(CARD_SETTLES_MS);
+  await button.click();
+}
+
+const closeChat = async (page: Page) => page.keyboard.press('Escape');
+const found = (page: Page) => page.locator('.sail.found');
+const tickets = (page: Page) => page.locator('.ticket');
+
+test('the assistant finds sailings on the page and books one the visitor approves', async ({ page }) => {
+  await installWallet(page);
+  await page.goto('/');
+  await openChat(page);
+  await ask(page, 'Something quiet at sunset for two');
+  await expect(page.getByText('Shall I book it?')).toBeVisible();
+  await expect(page.locator('.answer strong')).toHaveText('sunset sail');
+  await closeChat(page);
+  await expect(found(page).first()).toBeVisible();
+  await openChat(page);
+  await ask(page, 'Yes, book it');
+  const card = page.getByRole('group', { name: 'Book this sailing?' });
+  await expect(card).toContainText('2 seats');
+  await expect(card).toContainText('EGP');
+  await expect(tickets(page)).toHaveCount(0);
+  await answerCard(page, 'Approve');
+  await expect(page.getByText('Done, your seats are booked.')).toBeVisible();
+  await expect(tickets(page)).toHaveCount(1);
+  // The card took its focused button with it, and Escape still closes the chat that covers a phone's page.
+  await closeChat(page);
+  await tickets(page).getByRole('button', { name: 'Cancel booking' }).click();
+  await page.getByRole('button', { name: 'Keep it' }).click();
+  await page.reload();
+  await expect(tickets(page)).toHaveCount(1);
+});
+
+test('a declined card books nothing', async ({ page }) => {
+  await installWallet(page);
+  await page.goto('/');
+  await openChat(page);
+  await ask(page, 'A sunset for two');
+  await expect(page.getByText('Shall I book it?')).toBeVisible();
+  await ask(page, 'Book it');
+  await answerCard(page, 'Decline');
+  await expect(page.getByText('All right, nothing is booked.')).toBeVisible();
+  await expect(page.getByText('Booking: you declined')).toBeVisible();
+  await expect(tickets(page)).toHaveCount(0);
+});
+
+test('a question asked before the visitor connects goes out once they do', async ({ page }) => {
+  await installWallet(page, { connected: false });
+  await page.goto('/');
+  await openChat(page);
+  await ask(page, 'A sunset for two');
+  await page.getByRole('button', { name: 'Connect your AI' }).click();
+  await expect(page.getByText('Shall I book it?')).toBeVisible();
+  await expect(page.locator('.asked')).toHaveCount(1);
+});
+
+test('without a wallet the page offers one, and still books by hand', async ({ page }) => {
+  await page.goto('/');
+  await openChat(page);
+  await ask(page, 'A sunset for two');
+  await expect(page.getByRole('link', { name: 'Add AI Wallet' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Sign in with OpenRouter/ })).toBeVisible();
+  await closeChat(page);
+  await page.locator('.days button').nth(2).click();
+  await page.locator('.sail:not(.full)').first().click();
+  await page.getByRole('button', { name: /^Book for/ }).click();
+  await expect(tickets(page)).toHaveCount(1);
+  await page.getByRole('button', { name: 'Cancel booking' }).click();
+  await page.getByRole('button', { name: 'Yes, cancel' }).click();
+  await expect(tickets(page)).toHaveCount(0);
+});
+
+test('Arabic turns the page around and keeps the conversation working', async ({ page }) => {
+  await installWallet(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'العربية' }).click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await openChat(page);
+  // The placeholder starts on the right, and a question in English still reads from the left.
+  const question = page.locator('#question');
+  await expect(question).toHaveCSS('direction', 'rtl');
+  await question.fill('A sunset for two');
+  await expect(question).toHaveCSS('direction', 'ltr');
+  await question.fill('');
+  await ask(page, 'رحلة وقت الغروب لشخصين');
+  await expect(page.getByText('هل أحجزها؟')).toBeVisible();
+  await ask(page, 'احجزها');
+  await expect(page.getByRole('group', { name: 'هل نحجز هذه الرحلة؟' })).toContainText('مقعدان');
+});
+
+test('a timetable that does not load can be asked for again', async ({ page }) => {
+  await page.route('**/api/mcp', (route) => route.abort());
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toContainText('could not be loaded');
+  await page.unroute('**/api/mcp');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('.days')).toBeVisible();
+});
+
+test('nothing scrolls sideways, and every control shows the hand', async ({ page }) => {
+  await page.goto('/');
+  for (const language of ['en', 'ar']) {
+    await expect(page.locator('html')).toHaveAttribute('lang', language);
+    await expect(page.locator('.days')).toBeVisible();
+    for (const day of await page.locator('.days button').all()) {
+      await day.click();
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(sideways).toBeLessThanOrEqual(0);
+    }
+    // Read in one step, since the page may still be drawing the day just picked.
+    const cursors = await page.evaluate(() => [...document.querySelectorAll('button:not(:disabled), a[href]')]
+      .filter((control) => control.checkVisibility()).map((control) => getComputedStyle(control).cursor));
+    expect(new Set(cursors)).toEqual(new Set(['pointer']));
+    await page.getByRole('button', { name: /العربية|English/ }).click();
+  }
+});
