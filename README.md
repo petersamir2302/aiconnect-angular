@@ -1,5 +1,7 @@
 # AI Connect in Angular
 
+[![CI](https://github.com/petersamir2302/aiconnect-angular/actions/workflows/ci.yml/badge.svg)](https://github.com/petersamir2302/aiconnect-angular/actions/workflows/ci.yml)
+
 [AI Connect](https://github.com/tensorpass/aiconnect) has examples for Next.js, Vue and Web Components. This is one for Angular, in two parts:
 
 - **[`ngx-aiconnect`](projects/ngx-aiconnect)**, a small library that gives the SDK to an Angular app as signals.
@@ -27,6 +29,7 @@ A visitor with no account gets TensorPass's free answers if the site has a [site
 | `npm test` | Types, the library's tests and the server's tests |
 | `npm run test:e2e` | The built page in Chrome, on a desktop and a phone screen |
 | `npm run build:lib` | The library as a package, in `dist/ngx-aiconnect` |
+| `npm run build:packed` | The built site on that package, which is what CI tests |
 
 No test needs an AI account. The browser tests put a wallet with a scripted model in the page, and everything after it is real: the SDK, its approval gate and guards, and the MCP server.
 

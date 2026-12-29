@@ -48,6 +48,9 @@
               ],
               "outputHashing": "all"
             },
+            "packed": {
+              "tsConfig": "projects/sailings/tsconfig.packed.json"
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,

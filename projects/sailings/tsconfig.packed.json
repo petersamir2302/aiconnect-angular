@@ -1,0 +1,9 @@
+/* The page on the library as a package, in place of its source. */
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "paths": {
+      "ngx-aiconnect": ["../../dist/ngx-aiconnect"]
+    }
+  }
+}
