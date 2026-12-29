@@ -1,5 +1,6 @@
 // The card of a call that waits for the visitor. It shows what will happen in the visitor's words, read from the
-// timetable and not from the model, so a wrong sailing shows as the wrong sailing.
+// timetable and not from the model, so a wrong sailing shows as the wrong sailing. What cannot be shown cannot be
+// approved either.
 
 import { afterNextRender, Component, computed, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import type { PendingApproval } from 'ngx-aiconnect';
@@ -19,11 +20,11 @@ const SETTLE_MS = 500;
       @if (trip) {
         <p><strong>{{ language.text(trip.route) }}</strong>, {{ language.date(trip.date, { weekday: 'long', day: 'numeric', month: 'long' }) }}, {{ language.time(trip.departs) }}</p>
         <p class="sum"><span>{{ language.seats(details().seats) }}</span><span>{{ words.total }} <b>{{ language.price(trip.priceEgp * details().seats) }}</b></span></p>
-      } @else {
-        <p>{{ words.unknownSailing }}</p>
+        @if (details().ref; as ref) { <p>{{ words.reference }} <bdi><b>{{ ref }}</b></bdi></p> }
       }
+      @if (details().problem; as problem) { <p class="alert">{{ problem }}</p> }
       <div class="row">
-        <button type="button" class="primary" (click)="answer('approve')">{{ words.approve }}</button>
+        <button type="button" class="primary" [disabled]="details().problem" (click)="answer('approve')">{{ words.approve }}</button>
         <button type="button" (click)="answer('decline')">{{ words.decline }}</button>
       </div>
     </section>
@@ -49,11 +50,18 @@ export class ApprovalCard {
 
   protected readonly details = computed(() => {
     const { name, arguments: args } = this.pending().request.call;
+    const words = this.language.words();
     if (name === 'cancel_booking') {
       const booking = this.sailings.bookings().find(({ ref }) => ref === args['ref']);
-      return { cancels: true, sailing: booking?.sailing, seats: booking?.seats ?? 0 };
+      return {
+        cancels: true, sailing: booking?.sailing, seats: booking?.seats ?? 0, ref: booking?.ref,
+        problem: booking ? null : words.unknownBooking,
+      };
     }
-    return { cancels: false, sailing: this.sailings.byId(args['sailing_id']), seats: Number(args['seats']) };
+    const sailing = this.sailings.byId(args['sailing_id']);
+    const seats = Number(args['seats']);
+    const fits = sailing && seats >= 1 && seats <= sailing.seatsLeft;
+    return { cancels: false, sailing, seats, problem: !sailing ? words.unknownSailing : fits ? null : words.tooManySeats };
   });
 
   constructor() {

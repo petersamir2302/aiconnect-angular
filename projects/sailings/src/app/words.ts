@@ -70,6 +70,9 @@ export interface Words {
   decline: string;
   total: string;
   unknownSailing: string;
+  unknownBooking: string;
+  tooManySeats: string;
+  reference: string;
   toolNames: Record<string, string>;
   toolStatus: Partial<Record<ToolStatus, string>>;
   toolDone: string;
@@ -144,7 +147,10 @@ export const EN: Words = {
   approve: 'Approve',
   decline: 'Decline',
   total: 'Total',
-  unknownSailing: 'A sailing that is not on the timetable',
+  unknownSailing: 'This sailing is not on the timetable, so there is nothing to approve.',
+  unknownBooking: 'You have no such booking, so there is nothing to cancel.',
+  tooManySeats: 'This sailing does not have that many seats left.',
+  reference: 'Reference',
   toolNames: {
     search_sailings: 'Looked at the timetable',
     list_bookings: 'Looked at your bookings',
@@ -246,7 +252,10 @@ export const AR: Words = {
   approve: 'موافق',
   decline: 'رفض',
   total: 'الإجمالي',
-  unknownSailing: 'رحلة ليست في الجدول',
+  unknownSailing: 'هذه الرحلة ليست في الجدول، فلا شيء للموافقة عليه.',
+  unknownBooking: 'لا يوجد لديك هذا الحجز، فلا شيء لإلغائه.',
+  tooManySeats: 'لا يوجد في هذه الرحلة هذا العدد من المقاعد.',
+  reference: 'رقم الحجز',
   toolNames: {
     search_sailings: 'اطّلع على الجدول',
     list_bookings: 'اطّلع على حجوزاتك',

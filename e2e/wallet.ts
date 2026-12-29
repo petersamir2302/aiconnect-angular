@@ -15,6 +15,7 @@ export async function installWallet(page: Page, { connected = true, failsAfterBo
     });
     const resultOf = (message: Message) => JSON.parse(message.content.slice(message.content.indexOf('{'), message.content.lastIndexOf('}') + 1));
     let last: { id: string } | undefined;
+    let booked = '';
     let fails = failsOnce;
 
     function reply(messages: Message[]) {
@@ -22,6 +23,12 @@ export async function installWallet(page: Page, { connected = true, failsAfterBo
       if (message.role === 'user') {
         if (/sunset|الغروب/i.test(message.content)) {
           return calls('search_sailings', { part_of_day: 'sunset', seats: 2 });
+        }
+        if (/moon/i.test(message.content)) {
+          return calls('book_sailing', { sailing_id: 'to-the-moon', seats: 2 });
+        }
+        if (/cancel/i.test(message.content)) {
+          return calls('cancel_booking', { ref: booked });
         }
         if (/book|احجز/i.test(message.content)) {
           return calls('book_sailing', { sailing_id: last!.id, seats: 2 }, 'I will book two seats on it for you.');
@@ -32,6 +39,12 @@ export async function installWallet(page: Page, { connected = true, failsAfterBo
         last = resultOf(message).sailings[0];
         return says(document.documentElement.lang === 'ar'
           ? 'وجدت لك رحلة غروب فيها مقعدان. هل أحجزها؟' : 'There is a **sunset sail** with two seats. Shall I book it?');
+      }
+      if (message.name === 'book_sailing' && !/Tool error/.test(message.content)) {
+        booked = resultOf(message).booked.ref;
+      }
+      if (message.name === 'cancel_booking') {
+        return says('It is cancelled.');
       }
       if (fails) {
         fails = false;

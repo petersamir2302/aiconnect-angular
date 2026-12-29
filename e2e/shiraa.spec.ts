@@ -67,6 +67,28 @@ test('a declined card books nothing', async ({ page }) => {
   await expect(tickets(page)).toHaveCount(0);
 });
 
+test('the card names the booking it cancels, and approves nothing it cannot show', async ({ page }) => {
+  await installWallet(page);
+  await page.goto('/');
+  await openChat(page);
+  await ask(page, 'A sunset for two');
+  await expect(page.getByText('Shall I book it?')).toBeVisible();
+  await ask(page, 'Book it');
+  await answerCard(page, 'Approve');
+  await expect(page.getByText('Done, your seats are booked.')).toBeVisible();
+  await ask(page, 'Book the moon');
+  await expect(page.getByText('This sailing is not on the timetable')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Approve' })).toBeDisabled();
+  await answerCard(page, 'Decline');
+  await expect(page.getByText('All right, nothing is booked.')).toBeVisible();
+  const ref = (await tickets(page).locator('.ref').textContent())!;
+  await ask(page, 'Cancel it');
+  await expect(page.getByRole('group', { name: 'Cancel this booking?' })).toContainText(ref);
+  await answerCard(page, 'Approve');
+  await expect(page.getByText('It is cancelled.')).toBeVisible();
+  await expect(tickets(page)).toHaveCount(0);
+});
+
 test('on a phone the page stays in view above the chat, and a hidden card says so', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'The chat is beside the page on a desktop');
   await installWallet(page);
