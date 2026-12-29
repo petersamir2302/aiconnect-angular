@@ -43,4 +43,6 @@ export class Chat {
 | `AiConnection` | `state`, the connection as a signal; `answering`, what a question goes out on, free answers included; and `client`, for `connect()`, `signIn()` and `disconnect()`. |
 | `injectAiChat(options)` | A conversation: the signals `turns`, `busy` and `pending`, and `ask`, `stop`, `retry` and `clear`. It stops its answer when the component or service that created it goes away. |
 
+`retry` goes on from where a failed or stopped answer broke off. The calls that ran stay in the conversation, so the model knows what it did and does not book, pay or send twice.
+
 The SDK's question and answer guards are always on. Each turn's `tools` say what became of every call, `unsettled` included: a call that was running when the visitor pressed Stop, and may have acted.

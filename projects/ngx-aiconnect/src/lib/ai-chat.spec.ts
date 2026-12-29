@@ -142,6 +142,44 @@ describe('injectAiChat', () => {
     expect(roles(asked[1])).toEqual(['system', 'user']);
   });
 
+  it('goes on from a call that ran when the answer after it fails, and never makes the call again', async () => {
+    const { chat, asked, callTool, settled } = open([
+      calls('book', 'Let me book.'), () => Promise.reject(new Error('Offline')), says('Booked.'),
+    ]);
+    chat.ask('Book two');
+    await settled();
+    expect(chat.turns()[0]).toMatchObject({ status: 'failed', tools: [{ status: 'done' }] });
+    chat.retry();
+    await settled();
+    expect(callTool).toHaveBeenCalledOnce();
+    expect(roles(asked[2])).toEqual(['system', 'user', 'assistant', 'tool']);
+    expect(chat.turns()).toMatchObject([
+      { answer: 'Let me book.\n\nBooked.', status: 'done', failure: undefined, tools: [{ status: 'done' }] },
+    ]);
+  });
+
+  it('tells the next question what an answer that failed had done', async () => {
+    const { chat, asked, settled } = open([calls('book'), () => Promise.reject(new Error('Offline')), says('One.')]);
+    chat.ask('Book two');
+    await settled();
+    chat.ask('What did you book?');
+    await settled();
+    expect(roles(asked[2])).toEqual(['system', 'user', 'assistant', 'tool', 'user']);
+  });
+
+  it('tells the model that a call the visitor stopped may have acted', async () => {
+    const { chat, asked, callTool, settled } = open([calls('book'), says('Let me check.')]);
+    callTool.mockImplementation(() => new Promise(() => undefined));
+    chat.ask('Book two');
+    await vi.waitFor(() => expect(callTool).toHaveBeenCalled());
+    chat.stop();
+    await settled();
+    chat.retry();
+    await settled();
+    expect(callTool).toHaveBeenCalledOnce();
+    expect(String(asked[1].at(-1)!.content)).toContain('outcome is unknown');
+  });
+
   it('gives a failed turn its failure', async () => {
     const failure = new Error('The plan is used up');
     const { chat, settled } = open([() => Promise.reject(failure)]);

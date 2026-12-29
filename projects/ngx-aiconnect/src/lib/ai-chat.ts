@@ -1,14 +1,17 @@
 // A conversation on the visitor's AI, as signals: the turns as they stream, the tools each one called, and the call
-// that waits for the visitor's approval. It keeps the transcript the model reads, which holds whole exchanges only.
+// that waits for the visitor's approval. It keeps the transcript the model reads. An answer that breaks off stays in it
+// once a tool ran: a model that is not told what it did would do it again.
 
 import { computed, DestroyRef, inject, signal } from '@angular/core';
 import type { Signal } from '@angular/core';
 import {
   appendAnswer, approvalPolicyOf, createApprovalMemory, createChatGuard, finalAnswer, isToolError, runConversation,
+  toolError,
 } from '@tensorpass/aiconnect';
 import type {
   ApprovalAnswer, ApprovalRequest, ApprovalSetting, ChatMessage, GuardPolicy, ToolCall, ToolSource,
 } from '@tensorpass/aiconnect';
+import { DECLINED } from '@tensorpass/aiconnect/approval';
 import { AiConnection } from './ai-connection';
 
 export type TurnStatus = 'answering' | 'done' | 'stopped' | 'failed';
@@ -55,11 +58,19 @@ export interface AiChat {
   // False when nothing answers the page, when an answer still runs, or for an empty question.
   ask(question: string): boolean;
   stop(): void;
-  // Asks the question of a failed or stopped last turn again, in its place.
+  // Goes on with a failed or stopped last turn, in its place. The calls that ran are kept and not made again.
   retry(): void;
   clear(): void;
 }
 
+// A question that has no whole answer yet: its messages so far, the question first, and how much of the turn's text they
+// hold. The text after that belongs to the step that broke off, and is written again.
+interface OpenExchange {
+  readonly messages: readonly ChatMessage[];
+  readonly at: number;
+}
+
+const OUTCOME_UNKNOWN = toolError('This action was interrupted. Its outcome is unknown; check before doing it again.');
 const RUNNING_STATUSES: readonly ToolStatus[] = ['running', 'waiting'];
 
 // Call it in an injection context. The conversation ends with the component or service that created it.
@@ -69,7 +80,8 @@ export function injectAiChat(options: AiChatOptions): AiChat {
   const turns = signal<readonly ChatTurn[]>([]);
   const pending = signal<PendingApproval | null>(null);
   const busy = computed(() => turns().at(-1)?.status === 'answering');
-  let transcript: ChatMessage[] = [];
+  let transcript: readonly ChatMessage[] = [];
+  let unfinished: OpenExchange | undefined;
   let memory = createApprovalMemory();
   // This interface draws no link, image or HTML from an answer, so a foreign address is only text in it.
   const newGuard = () => createChatGuard(options.guard, { foreignAddresses: 'text' });
@@ -116,19 +128,28 @@ export function injectAiChat(options: AiChatOptions): AiChat {
     pending.set(waiting);
   });
 
-  async function run(id: number, question: string, signalOf: AbortController): Promise<void> {
+  async function run(id: number, start: OpenExchange, signalOf: AbortController): Promise<void> {
     const { session } = connection.answering()!;
     const { signal: stopped } = signalOf;
-    const asked: ChatMessage = { role: 'user', content: question };
+    let made = start;
     // Set by a tool call, so the text the model writes after it opens a paragraph of its own.
-    let newStep = false;
+    let newStep = start.messages.length > 1;
+    const answerOf = () => turns().find((turn) => turn.id === id)?.answer ?? '';
+    const keepCall = (call: ToolCall) => {
+      const answer = answerOf();
+      const content = answer.slice(made.at).trim();
+      made = { messages: [...made.messages, { role: 'assistant', content, toolCalls: [call] }], at: answer.length };
+    };
+    const keepResult = ({ id: toolCallId, name }: ToolCall, content: string) => {
+      made = { ...made, messages: [...made.messages, { role: 'tool', toolCallId, name, content }] };
+    };
     try {
       const added = await runConversation({
         session,
         guard,
         tools: options.tools,
         signal: stopped,
-        messages: [{ role: 'system', content: options.system() }, ...transcript, asked],
+        messages: [{ role: 'system', content: options.system() }, ...transcript, ...start.messages],
         onText: (delta) => {
           const opens = newStep;
           newStep = false;
@@ -136,9 +157,11 @@ export function injectAiChat(options: AiChatOptions): AiChat {
         },
         onToolCall: (call) => {
           newStep = true;
+          keepCall(call);
           track(id, { call, status: 'running' });
         },
         onToolResult: (call, result) => {
+          keepResult(call, result);
           track(id, { call, result, status: isToolError(result) ? 'failed' : 'done' });
           options.onToolResult?.(call, result);
         },
@@ -153,17 +176,29 @@ export function injectAiChat(options: AiChatOptions): AiChat {
                 newStep = true;
                 track(id, { call, status });
               }
+              if (status === 'declined') {
+                keepCall(call);
+                keepResult(call, DECLINED);
+              }
             },
           },
         }),
       });
       // A session may end a stopped answer with the text it had, in place of an error.
       stopped.throwIfAborted();
-      transcript = [...transcript, asked, ...added];
+      transcript = [...transcript, ...start.messages, ...added];
       // An account that answers in one piece streams nothing.
       change(id, (turn) => ({ ...turn, answer: turn.answer || (finalAnswer(added)?.content ?? '') }));
       settle(id, 'done');
     } catch (failure) {
+      // A conversation cleared meanwhile keeps nothing of this answer.
+      if (running === signalOf) {
+        const last = made.messages.at(-1);
+        if (last?.role === 'assistant' && last.toolCalls) {
+          keepResult(last.toolCalls[0], OUTCOME_UNKNOWN);
+        }
+        unfinished = made;
+      }
       settle(id, stopped.aborted ? 'stopped' : 'failed', stopped.aborted ? undefined : failure);
     } finally {
       // A conversation cleared meanwhile may already run another question.
@@ -174,15 +209,24 @@ export function injectAiChat(options: AiChatOptions): AiChat {
     }
   }
 
+  function begin(id: number, start: OpenExchange): void {
+    unfinished = undefined;
+    running = new AbortController();
+    void run(id, start, running);
+  }
+
   function ask(question: string): boolean {
     const text = question.trim();
     if (!text || running || !connection.answering()) {
       return false;
     }
+    // The next question follows on what an answer that broke off had done. One that did nothing leaves no trace.
+    if (unfinished && unfinished.messages.length > 1) {
+      transcript = [...transcript, ...unfinished.messages];
+    }
     const id = nextId++;
-    running = new AbortController();
     turns.update((all) => [...all, { id, question: text, answer: '', tools: [], status: 'answering' }]);
-    void run(id, text, running);
+    begin(id, { messages: [{ role: 'user', content: text }], at: 0 });
     return true;
   }
 
@@ -192,9 +236,14 @@ export function injectAiChat(options: AiChatOptions): AiChat {
 
   function retry(): void {
     const last = turns().at(-1);
-    if (last && (last.status === 'failed' || last.status === 'stopped') && !running && connection.answering()) {
-      turns.update((all) => all.slice(0, -1));
-      ask(last.question);
+    const start = unfinished;
+    if (last && start && !running && connection.answering()) {
+      // A card nobody answered comes back as a new one.
+      change(last.id, ({ id, question, answer, tools }) => ({
+        id, question, answer: answer.slice(0, start.at), tools: tools.filter(({ status }) => status !== 'expired'),
+        status: 'answering',
+      }));
+      begin(last.id, start);
     }
   }
 
@@ -204,6 +253,7 @@ export function injectAiChat(options: AiChatOptions): AiChat {
     pending.set(null);
     turns.set([]);
     transcript = [];
+    unfinished = undefined;
     memory = createApprovalMemory();
     guard = newGuard();
   }

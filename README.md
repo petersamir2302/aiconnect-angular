@@ -40,6 +40,8 @@ No test needs an AI account. The browser tests put a wallet with a scripted mode
 
 **Bookings live in a signed cookie.** The demo needs no database and no account, and works on functions that share no memory. A booking's reference comes from the call's idempotency key, so a request the browser sends twice makes one booking.
 
+**An answer that breaks off keeps what it did.** If the model fails right after a booking, Try again goes on from the booking instead of asking the question again, so one trip is never booked twice.
+
 **The library draws nothing.** The SDK's Web Components already work in Angular for a ready made chat. What was missing is the case where the chat belongs to your own interface.
 
 ## What it leaves out

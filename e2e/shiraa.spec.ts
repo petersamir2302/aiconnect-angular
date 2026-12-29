@@ -67,6 +67,20 @@ test('a declined card books nothing', async ({ page }) => {
   await expect(tickets(page)).toHaveCount(0);
 });
 
+test('an answer that fails after it booked goes on without booking again', async ({ page }) => {
+  await installWallet(page, { failsAfterBooking: true });
+  await page.goto('/');
+  await openChat(page);
+  await ask(page, 'A sunset for two');
+  await expect(page.getByText('Shall I book it?')).toBeVisible();
+  await ask(page, 'Book it');
+  await answerCard(page, 'Approve');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('Done, your seats are booked.')).toBeVisible();
+  await expect(page.getByText('Booking: done')).toHaveCount(1);
+  await expect(tickets(page)).toHaveCount(1);
+});
+
 test('a question asked before the visitor connects goes out once they do', async ({ page }) => {
   await installWallet(page, { connected: false });
   await page.goto('/');

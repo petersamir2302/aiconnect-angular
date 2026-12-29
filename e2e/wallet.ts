@@ -3,8 +3,8 @@
 
 import type { Page } from '@playwright/test';
 
-export async function installWallet(page: Page, { connected = true } = {}): Promise<void> {
-  await page.addInitScript((startsConnected) => {
+export async function installWallet(page: Page, { connected = true, failsAfterBooking = false } = {}): Promise<void> {
+  await page.addInitScript(({ startsConnected, failsOnce }) => {
     type Message = { role: string; name?: string; content: string };
     const link = { connected: true, providerName: 'scripted demo AI', model: 'scripted' };
     const says = (content: string) => ({ message: { role: 'assistant', content }, finishReason: 'stop', model: 'scripted' });
@@ -15,6 +15,7 @@ export async function installWallet(page: Page, { connected = true } = {}): Prom
     });
     const resultOf = (message: Message) => JSON.parse(message.content.slice(message.content.indexOf('{'), message.content.lastIndexOf('}') + 1));
     let last: { id: string } | undefined;
+    let fails = failsOnce;
 
     function reply(messages: Message[]) {
       const message = messages.at(-1)!;
@@ -31,6 +32,10 @@ export async function installWallet(page: Page, { connected = true } = {}): Prom
         last = resultOf(message).sailings[0];
         return says(document.documentElement.lang === 'ar'
           ? 'وجدت لك رحلة غروب فيها مقعدان. هل أحجزها؟' : 'There is a **sunset sail** with two seats. Shall I book it?');
+      }
+      if (fails) {
+        fails = false;
+        throw new Error('The account is offline');
       }
       return says(/declined/.test(message.content) ? 'All right, nothing is booked.' : 'Done, your seats are booked.');
     }
@@ -52,5 +57,5 @@ export async function installWallet(page: Page, { connected = true } = {}): Prom
         return answer;
       },
     };
-  }, connected);
+  }, { startsConnected: connected, failsOnce: failsAfterBooking });
 }
