@@ -1,0 +1,52 @@
+{
+  "name": "aiconnect-angular",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "concurrently -k \"npm:api\" \"npm:page\"",
+    "api": "tsx watch server/index.ts",
+    "page": "node --env-file-if-exists=.env scripts/ng.mjs serve",
+    "build": "node --env-file-if-exists=.env scripts/ng.mjs build sailings",
+    "build:lib": "ng build ngx-aiconnect",
+    "serve": "tsx server/index.ts",
+    "typecheck": "tsc -p tsconfig.server.json",
+    "test:lib": "ng test ngx-aiconnect --watch=false",
+    "test:server": "tsx --test server/*.test.ts",
+    "test:e2e": "playwright test",
+    "test": "concurrently -g \"npm:typecheck\" \"npm:test:lib\" \"npm:test:server\""
+  },
+  "private": true,
+  "packageManager": "npm@11.13.0",
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@tensorpass/aiconnect": "^0.1.30",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.0",
+    "@fontsource-variable/alexandria": "^6.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "concurrently": "^10.1.0",
+    "jsdom": "^31.0.0",
+    "prettier": "^3.8.1",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.2",
+    "vitest": "^5.0.0"
+  },
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "description": "AI Connect in Angular: signals for the SDK, and a felucca company whose chat works the page."
+}
