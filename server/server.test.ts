@@ -1,10 +1,12 @@
 // The MCP server over HTTP, as a browser with a cookie jar uses it.
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
 import { IDEMPOTENCY_KEY_META } from '@tensorpass/aiconnect/approval-token';
+import { LOCAL_CONNECT_SOURCES } from '@tensorpass/aiconnect/local-connection';
 import { handleMcp } from './mcp.js';
 import { weekOfSailings } from './schedule.js';
 import type { Sailing } from './schedule.js';
@@ -101,6 +103,11 @@ test('a cookie somebody changed reads as no bookings', async () => {
   const forged = Buffer.from(JSON.stringify([{ ref: 'SH-FREE1', sailingId: free.id, seats: 4 }])).toString('base64url');
   guest.tamper((cookie) => cookie.replace(/=[^.]+/, `=${forged}`));
   assert.deepEqual(read(await guest.call('list_bookings')), { bookings: [] });
+});
+
+test('the security policy lets the page reach each of the ports the TensorPass app may listen on', () => {
+  const config = readFileSync(new URL('../vercel.json', import.meta.url), 'utf8');
+  assert.deepEqual(config.match(/ws:[^ ;]+/g), LOCAL_CONNECT_SOURCES);
 });
 
 test('it answers no other site and no other method', async () => {

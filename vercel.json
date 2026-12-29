@@ -7,6 +7,10 @@
     {
       "source": "/(.*)",
       "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://plan.tensorpass.app https://openrouter.ai ws://127.0.0.1:47760 ws://127.0.0.1:47761 ws://127.0.0.1:47762 ws://127.0.0.1:47763 ws://127.0.0.1:47764 ws://127.0.0.1:47765 ws://127.0.0.1:47766 ws://127.0.0.1:47767 ws://127.0.0.1:47768 ws://127.0.0.1:47769; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
       ]

@@ -197,6 +197,23 @@ test('a timetable that does not load can be asked for again', async ({ page }) =
   await expect(page.locator('.days')).toBeVisible();
 });
 
+test('the page keeps to its security policy, and no other site can frame it', async ({ page }) => {
+  await page.addInitScript(() => {
+    const refused: string[] = [];
+    Object.assign(window, { refused });
+    document.addEventListener('securitypolicyviolation', ({ violatedDirective, blockedURI }) => refused.push(`${violatedDirective} ${blockedURI}`));
+  });
+  await installWallet(page);
+  const response = await page.goto('/');
+  expect(response!.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+  await openChat(page);
+  await ask(page, 'A sunset for two');
+  await expect(page.getByText('Shall I book it?')).toBeVisible();
+  // Zod, which the MCP client brings, tries whether it may compile code, and does without when it may not.
+  const refused = await page.evaluate(() => (window as unknown as { refused: string[] }).refused);
+  expect(refused.filter((one) => one !== 'script-src eval')).toEqual([]);
+});
+
 test('nothing scrolls sideways, and every control shows the hand', async ({ page }) => {
   await page.goto('/');
   for (const language of ['en', 'ar']) {

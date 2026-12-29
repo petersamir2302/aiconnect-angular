@@ -47,6 +47,8 @@ No test needs an AI account. The browser tests put a wallet with a scripted mode
 
 **The library draws nothing.** The SDK's Web Components already work in Angular for a ready made chat. What was missing is the case where the chat belongs to your own interface.
 
+**The page runs under a strict security policy.** An account signed in on the page keeps its credential in the site's own storage, so no foreign script may run here. `vercel.json` allows the page itself, TensorPass, OpenRouter and the ports of the TensorPass app, and `npm run serve` sends the same headers, so the tests run under them.
+
 ## What it leaves out
 
 - Seats are only taken for the visitor who booked them. Real stock needs a database.
