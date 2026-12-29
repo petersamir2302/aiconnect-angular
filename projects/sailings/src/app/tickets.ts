@@ -1,0 +1,83 @@
+// The visitor's bookings, as the tickets they would show at the boat.
+
+import { Component, inject, signal } from '@angular/core';
+import { Language } from './language';
+import { Sailings } from './sailings';
+
+@Component({
+  selector: 'app-tickets',
+  template: `
+    @let words = language.words();
+    <h2 id="tickets">{{ words.tickets }}</h2>
+    <ul aria-labelledby="tickets">
+      @for (booking of sailings.bookings(); track booking.ref) {
+        @let trip = booking.sailing;
+        <li class="ticket">
+          <div class="day">
+            <b>{{ language.date(trip.date, { day: 'numeric' }) }}</b>
+            {{ language.date(trip.date, { month: 'short' }) }}
+          </div>
+          <div class="trip">
+            <strong>{{ language.text(trip.route) }}</strong>
+            <span>{{ language.date(trip.date, { weekday: 'long' }) }}, {{ language.time(trip.departs) }}, {{ words.onBoat }} {{ language.text(trip.boat) }}</span>
+            <span>{{ language.seats(booking.seats) }}, {{ language.price(booking.totalEgp) }} · <bdi class="ref">{{ booking.ref }}</bdi></span>
+          </div>
+          <div class="actions">
+            @if (asking() === booking.ref) {
+              <span>{{ words.cancelSure }}</span>
+              <button type="button" class="danger" [disabled]="working()" (click)="cancel(booking.ref)">{{ words.cancelYes }}</button>
+              <button type="button" (click)="asking.set(null)">{{ words.cancelNo }}</button>
+            } @else {
+              <button type="button" class="quiet" (click)="asking.set(booking.ref)">{{ words.cancel }}</button>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="none">{{ words.noTickets }}</li>
+      }
+    </ul>
+    @if (failed()) { <p role="alert" class="alert">{{ words.failures.site_tools_failed }}</p> }
+  `,
+  styles: `
+    h2 { margin: 0 0 .75rem; font-size: 1.125rem; }
+    ul { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+    .ticket { display: grid; grid-template-columns: 4.5rem 1fr auto; align-items: center; border: 1px solid var(--line);
+      border-radius: var(--round); background: var(--surface); }
+    .day { display: grid; align-self: stretch; align-content: center; justify-items: center; padding: .75rem .5rem;
+      border-inline-end: 2px dashed var(--line); color: var(--muted); font-size: .8125rem; }
+    .day b { color: var(--river); font-size: 1.5rem; line-height: 1.2; }
+    .trip { display: grid; gap: .125rem; padding: .75rem 1rem; font-size: .8125rem; }
+    .trip strong { font-size: .9375rem; }
+    .trip span { color: var(--muted); }
+    .ref { color: var(--ink); font-weight: 600; letter-spacing: .02em; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem;
+      padding: .75rem 1rem; font-size: .8125rem; }
+    .none { max-width: 38rem; color: var(--muted); }
+    @container (max-width: 44rem) {
+      .ticket { grid-template-columns: 4.5rem 1fr; }
+      .day { grid-row: span 2; }
+      .actions { justify-content: flex-start; padding-block-start: 0; }
+    }
+  `,
+})
+export class Tickets {
+  protected readonly language = inject(Language);
+  protected readonly sailings = inject(Sailings);
+  protected readonly asking = signal<string | null>(null);
+  protected readonly working = signal(false);
+  protected readonly failed = signal(false);
+
+  protected async cancel(ref: string): Promise<void> {
+    this.working.set(true);
+    this.failed.set(false);
+    try {
+      await this.sailings.cancel(ref);
+    } catch (error) {
+      console.error(error);
+      this.failed.set(true);
+    } finally {
+      this.working.set(false);
+      this.asking.set(null);
+    }
+  }
+}

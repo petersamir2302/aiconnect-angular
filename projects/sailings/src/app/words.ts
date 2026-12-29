@@ -1,0 +1,265 @@
+// Every word of the page, in English and Arabic.
+
+import type { ToolStatus } from 'ngx-aiconnect';
+import type { WalletFailureCode } from '@tensorpass/aiconnect';
+
+type Plurals = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
+
+export interface Words {
+  title: string;
+  brand: string;
+  otherLanguage: string;
+  heading: string;
+  intro: string;
+  days: string;
+  today: string;
+  loading: string;
+  loadFailed: string;
+  tryAgain: string;
+  noSailings: string;
+  found: string;
+  seats: Plurals;
+  seatsLeft: string;
+  full: string;
+  perSeat: string;
+  howMany: string;
+  fewer: string;
+  more: string;
+  book: (total: string) => string;
+  booking: string;
+  payOnBoard: string;
+  close: string;
+  tickets: string;
+  noTickets: string;
+  cancel: string;
+  cancelSure: string;
+  cancelYes: string;
+  cancelNo: string;
+  onBoat: string;
+  chatTitle: string;
+  chatOpen: string;
+  chatIntro: string;
+  examples: string[];
+  placeholder: string;
+  question: string;
+  send: string;
+  stop: string;
+  newChat: string;
+  thinking: string;
+  answeredBy: (name: string) => string;
+  freeLeft: (left: number | null) => string;
+  disconnect: string;
+  connectTitle: string;
+  connectWhy: string;
+  connect: string;
+  connecting: string;
+  addWallet: string;
+  signInWith: (name: string) => string;
+  signingIn: (name: string) => string;
+  signInFailed: string;
+  checking: string;
+  approveBook: string;
+  approveCancel: string;
+  approve: string;
+  decline: string;
+  total: string;
+  unknownSailing: string;
+  toolNames: Record<string, string>;
+  toolStatus: Partial<Record<ToolStatus, string>>;
+  toolDone: string;
+  stopped: string;
+  failures: Partial<Record<WalletFailureCode, string>>;
+  failed: string;
+  guarded: string;
+  demo: string;
+}
+
+export const EN: Words = {
+  title: 'Shiraa, felucca sailings in Aswan',
+  brand: 'Shiraa',
+  otherLanguage: 'العربية',
+  heading: 'The week on the river',
+  intro: 'Three wooden feluccas, no engines. Pick a sail to see it, or tell the assistant what kind of day you want.',
+  days: 'Day',
+  today: 'Today',
+  loading: 'Loading the sailings…',
+  loadFailed: 'The sailings could not be loaded.',
+  tryAgain: 'Try again',
+  noSailings: 'The boats are home for the day. Pick another day above.',
+  found: 'Found for you',
+  seats: { one: '{n} seat', other: '{n} seats' },
+  seatsLeft: 'left',
+  full: 'Full',
+  perSeat: 'per seat',
+  howMany: 'Seats',
+  fewer: 'One seat fewer',
+  more: 'One seat more',
+  book: (total) => `Book for ${total}`,
+  booking: 'Booking…',
+  payOnBoard: 'You pay on the boat, in cash or by card.',
+  close: 'Close',
+  tickets: 'Your bookings',
+  noTickets: 'Nothing booked yet. Your bookings will be here, whether you make them or the assistant does.',
+  cancel: 'Cancel booking',
+  cancelSure: 'Cancel it for good?',
+  cancelYes: 'Yes, cancel',
+  cancelNo: 'Keep it',
+  onBoat: 'on',
+  chatTitle: 'Ask about a sailing',
+  chatOpen: 'Ask the assistant',
+  chatIntro: 'It reads the same timetable as you. It asks before it books or cancels anything.',
+  examples: ['Something quiet at sunset for two', 'What leaves early tomorrow?', 'The cheapest trip with four seats'],
+  placeholder: 'What kind of day do you want?',
+  question: 'Your question',
+  send: 'Ask',
+  stop: 'Stop',
+  newChat: 'New chat',
+  thinking: 'Thinking…',
+  answeredBy: (name) => `Answers come from your ${name}`,
+  freeLeft: (left) => (left === null ? 'Free answers by TensorPass' : `Free answers left: ${left}`),
+  disconnect: 'Disconnect',
+  connectTitle: 'Connect your AI to get the answer',
+  connectWhy: 'The assistant runs on your own AI account. This site never sees your password or key.',
+  connect: 'Connect your AI',
+  connecting: 'Approve this site in the AI Wallet window.',
+  addWallet: 'Add AI Wallet',
+  signInWith: (name) => `Sign in with ${name}`,
+  signingIn: (name) => `Finish signing in to ${name} in its window.`,
+  signInFailed: 'The sign in did not go through. You can try again.',
+  checking: 'Looking for your AI…',
+  approveBook: 'Book this sailing?',
+  approveCancel: 'Cancel this booking?',
+  approve: 'Approve',
+  decline: 'Decline',
+  total: 'Total',
+  unknownSailing: 'A sailing that is not on the timetable',
+  toolNames: {
+    search_sailings: 'Looked at the timetable',
+    list_bookings: 'Looked at your bookings',
+    book_sailing: 'Booking',
+    cancel_booking: 'Cancellation',
+  },
+  toolStatus: {
+    waiting: 'waiting for you', running: 'working', failed: 'did not go through', declined: 'you declined',
+    expired: 'not answered', blocked: 'blocked', unsettled: 'outcome unknown, check your bookings',
+  },
+  toolDone: 'done',
+  stopped: 'You stopped this answer.',
+  failures: {
+    free_used: 'You used the free answers on this site. Sign in to keep asking.',
+    free_busy: 'The free answers are paused for today. Sign in to keep asking.',
+    free_refused: 'Free answers are not available here. Sign in to keep asking.',
+    free_week_used: 'You used this week\'s free answers. Pick a TensorPass plan to keep asking.',
+    account_signed_out: 'Your AI account signed you out. Connect it again.',
+    account_no_credit: 'Your AI account has no credit left.',
+    account_limit: 'Your AI account reached its limit for now. Try again later.',
+    conversation_too_long: 'This chat is too long for your AI. Start a new one.',
+    provider_down: 'Your AI is not answering right now. Try again in a moment.',
+    provider_unreachable: 'Your AI could not be reached. Check your connection, then try again.',
+    answer_interrupted: 'The answer stopped before the end. Try again.',
+    site_declined: 'You declined this site in AI Wallet. Connect again to approve it.',
+    wallet_window_closed: 'The AI Wallet window closed before the end. Connect again to finish.',
+    wallet_locked: 'AI Wallet is locked. Unlock it, then try again.',
+    no_account: 'AI Wallet has no AI account yet. Add one, then try again.',
+    site_tools_failed: 'The timetable is not responding. Try again in a moment.',
+  },
+  failed: 'Your AI could not answer. Try again in a moment.',
+  guarded: 'I can only help with sailings and your bookings here.',
+  demo: 'Shiraa is a made-up company. It shows AI Connect in an Angular app, and no boat will be waiting.',
+};
+
+export const AR: Words = {
+  title: 'شراع، رحلات فلوكة في أسوان',
+  brand: 'شراع',
+  otherLanguage: 'English',
+  heading: 'أسبوع على النيل',
+  intro: 'ثلاث فلايك خشبية بلا محركات. اختر شراعًا لترى رحلته، أو قل للمساعد أي يوم تتمنى.',
+  days: 'اليوم',
+  today: 'اليوم',
+  loading: 'جارٍ تحميل الرحلات…',
+  loadFailed: 'تعذر تحميل الرحلات.',
+  tryAgain: 'حاول مرة أخرى',
+  noSailings: 'عادت المراكب لهذا اليوم. اختر يومًا آخر من الأعلى.',
+  found: 'وجدناها لك',
+  seats: {
+    zero: 'لا مقاعد', one: 'مقعد واحد', two: 'مقعدان', few: '{n} مقاعد', many: '{n} مقعدًا', other: '{n} مقعد',
+  },
+  seatsLeft: 'متاح',
+  full: 'مكتملة',
+  perSeat: 'للمقعد',
+  howMany: 'المقاعد',
+  fewer: 'مقعد أقل',
+  more: 'مقعد إضافي',
+  book: (total) => `احجز مقابل ${total}`,
+  booking: 'جارٍ الحجز…',
+  payOnBoard: 'الدفع على المركب، نقدًا أو بالبطاقة.',
+  close: 'إغلاق',
+  tickets: 'حجوزاتك',
+  noTickets: 'لا حجوزات بعد. ستظهر حجوزاتك هنا، سواء حجزت بنفسك أو حجز المساعد لك.',
+  cancel: 'إلغاء الحجز',
+  cancelSure: 'إلغاء نهائي؟',
+  cancelYes: 'نعم، ألغِه',
+  cancelNo: 'أبقِه',
+  onBoat: 'على',
+  chatTitle: 'اسأل عن رحلة',
+  chatOpen: 'اسأل المساعد',
+  chatIntro: 'يقرأ جدول الرحلات نفسه الذي تراه، ويستأذنك قبل أي حجز أو إلغاء.',
+  examples: ['رحلة هادئة وقت الغروب لشخصين', 'ما أول رحلة غدًا؟', 'أرخص رحلة فيها أربعة مقاعد'],
+  placeholder: 'أي يوم تتمنى؟',
+  question: 'سؤالك',
+  send: 'اسأل',
+  stop: 'إيقاف',
+  newChat: 'محادثة جديدة',
+  thinking: 'يفكر…',
+  answeredBy: (name) => `الإجابات من حسابك على ${name}`,
+  freeLeft: (left) => (left === null ? 'إجابات مجانية من TensorPass' : `الإجابات المجانية المتبقية: ${left}`),
+  disconnect: 'قطع الاتصال',
+  connectTitle: 'اربط ذكاءك الاصطناعي لتصلك الإجابة',
+  connectWhy: 'يعمل المساعد على حسابك أنت. لا يرى هذا الموقع كلمة مرورك ولا مفتاحك.',
+  connect: 'اربط حسابك',
+  connecting: 'وافق على هذا الموقع في نافذة AI Wallet.',
+  addWallet: 'أضف AI Wallet',
+  signInWith: (name) => `سجّل الدخول عبر ${name}`,
+  signingIn: (name) => `أكمل تسجيل الدخول إلى ${name} في نافذته.`,
+  signInFailed: 'لم يكتمل تسجيل الدخول. يمكنك المحاولة مرة أخرى.',
+  checking: 'نبحث عن حسابك…',
+  approveBook: 'هل نحجز هذه الرحلة؟',
+  approveCancel: 'هل نلغي هذا الحجز؟',
+  approve: 'موافق',
+  decline: 'رفض',
+  total: 'الإجمالي',
+  unknownSailing: 'رحلة ليست في الجدول',
+  toolNames: {
+    search_sailings: 'اطّلع على الجدول',
+    list_bookings: 'اطّلع على حجوزاتك',
+    book_sailing: 'حجز',
+    cancel_booking: 'إلغاء',
+  },
+  toolStatus: {
+    waiting: 'في انتظارك', running: 'جارٍ', failed: 'لم يتم', declined: 'رفضته', expired: 'بلا رد',
+    blocked: 'محظور', unsettled: 'النتيجة غير معروفة، راجع حجوزاتك',
+  },
+  toolDone: 'تم',
+  stopped: 'أوقفت هذه الإجابة.',
+  failures: {
+    free_used: 'استخدمت الإجابات المجانية على هذا الموقع. سجّل الدخول لتكمل.',
+    free_busy: 'الإجابات المجانية متوقفة اليوم. سجّل الدخول لتكمل.',
+    free_refused: 'الإجابات المجانية غير متاحة هنا. سجّل الدخول لتكمل.',
+    free_week_used: 'استخدمت إجابات هذا الأسبوع المجانية. اختر باقة TensorPass لتكمل.',
+    account_signed_out: 'انتهت جلسة حسابك. اربطه مرة أخرى.',
+    account_no_credit: 'لا رصيد متبقيًا في حسابك.',
+    account_limit: 'بلغ حسابك حد الاستخدام الآن. حاول لاحقًا.',
+    conversation_too_long: 'المحادثة أطول من اللازم. ابدأ محادثة جديدة.',
+    provider_down: 'حسابك لا يستجيب الآن. حاول بعد قليل.',
+    provider_unreachable: 'تعذر الوصول إلى حسابك. تحقق من الاتصال ثم حاول مرة أخرى.',
+    answer_interrupted: 'توقفت الإجابة قبل نهايتها. حاول مرة أخرى.',
+    site_declined: 'رفضت هذا الموقع في AI Wallet. اربط مرة أخرى للموافقة.',
+    wallet_window_closed: 'أُغلقت نافذة AI Wallet قبل النهاية. اربط مرة أخرى.',
+    wallet_locked: 'AI Wallet مقفلة. افتحها ثم حاول مرة أخرى.',
+    no_account: 'لا حساب في AI Wallet بعد. أضف حسابًا ثم حاول مرة أخرى.',
+    site_tools_failed: 'جدول الرحلات لا يستجيب. حاول بعد قليل.',
+  },
+  failed: 'تعذرت الإجابة. حاول بعد قليل.',
+  guarded: 'أستطيع المساعدة في الرحلات وحجوزاتك فقط.',
+  demo: 'شراع شركة خيالية تعرض AI Connect في تطبيق Angular، ولن ينتظرك مركب.',
+};

@@ -1,0 +1,75 @@
+/* The page's colours, type and controls, in light and dark. */
+@import '@fontsource-variable/alexandria';
+
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#eef4f4, #07191e);
+  --panel: light-dark(#f8fbfb, #0c242b);
+  --surface: light-dark(#ffffff, #12313a);
+  --line: light-dark(#cfdddd, #24505b);
+  --ink: light-dark(#0c2a31, #e6f1f1);
+  --muted: light-dark(#4a656b, #9dbabf);
+  --river: light-dark(#0b5563, #7ccbd6);
+  --on-river: light-dark(#ffffff, #07191e);
+  --water: light-dark(#8fc3c9, #0f4652);
+  --on-water: light-dark(#0c2a31, #e6f1f1);
+  --ripple: light-dark(rgb(255 255 255 / .4), rgb(255 255 255 / .08));
+  --dawn: light-dark(#f3d9c9, #51424d);
+  --dusk: light-dark(#eeb27c, #6b4033);
+  --sun: light-dark(#f4b23f, #f4b23f);
+  --on-sun: #2b1b00;
+  --alert: light-dark(#a3271f, #ffb0a6);
+  --round: .875rem;
+  font-family: 'Alexandria Variable', system-ui, sans-serif;
+  font-size: 100%;
+  line-height: 1.55;
+}
+
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); }
+button, input, .button { font: inherit; }
+
+button, .button {
+  display: inline-block;
+  min-height: 2.5rem;
+  padding: .5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: .625rem;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: .875rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+/* One rule for everything that takes a click. */
+:is(button, a[href], summary, select, label[for], [role=button]):not(:disabled) { cursor: pointer; }
+:disabled { opacity: .5; cursor: default; }
+
+:is(button, .button):not(:disabled):hover { border-color: var(--river); }
+.primary { border-color: var(--river); background: var(--river); color: var(--on-river); }
+.primary:not(:disabled):hover { background: color-mix(in srgb, var(--river) 88%, var(--ink)); }
+.danger { border-color: var(--alert); color: var(--alert); }
+.quiet { min-height: 2rem; padding: .25rem .5rem; border-color: transparent; background: none; color: var(--river); }
+.alert { color: var(--alert); }
+
+input {
+  min-height: 2.5rem;
+  padding: .5rem .75rem;
+  border: 1px solid var(--line);
+  border-radius: .625rem;
+  background: var(--surface);
+  color: var(--ink);
+}
+/* An empty field with dir=auto reads left to right, so its placeholder follows the page until something is typed. */
+input:placeholder-shown { direction: inherit; }
+
+/* Browsers cut a placeholder at its own line, which is too short for the dots and hamzas of Arabic letters. */
+input::placeholder { overflow: visible; color: var(--muted); opacity: 1; }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 62rem) { input { font-size: 1rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  .sail, button { transition: background-color .15s, border-color .15s; }
+}
