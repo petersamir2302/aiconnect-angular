@@ -258,6 +258,9 @@ test('Arabic turns the page around and keeps the conversation working', async ({
   await page.goto('/');
   await page.getByRole('button', { name: 'العربية' }).click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  for (const seats of await page.locator('.sail .left').allTextContents()) {
+    expect(seats.trim()).toMatch(/^(مكتملة|مقعد واحد متاح|مقعدان متاحان|([3-9]|10) مقاعد متاحة)$/);
+  }
   await openChat(page);
   // The placeholder starts on the right, and a question in English still reads from the left.
   const question = page.locator('#question');

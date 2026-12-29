@@ -31,7 +31,7 @@ const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.
             <span class="time">{{ language.time(sailing.departs) }}</span>
             <strong>{{ language.text(sailing.route) }}</strong>
             <span class="left">
-              @if (sailing.seatsLeft) { {{ language.seats(sailing.seatsLeft) }} {{ words.seatsLeft }} } @else { {{ words.full }} }
+              @if (sailing.seatsLeft) { {{ language.count(sailing.seatsLeft, words.seatsLeft) }} } @else { {{ words.full }} }
             </span>
             @if (sailings.found().has(sailing.id)) { <span class="flag">{{ words.found }}</span> }
           </button>

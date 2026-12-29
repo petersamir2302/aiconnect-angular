@@ -2,7 +2,7 @@
 
 import { computed, effect, Injectable, signal } from '@angular/core';
 import { AR, EN } from './words';
-import type { Words } from './words';
+import type { Plurals, Words } from './words';
 
 export type LanguageCode = 'en' | 'ar';
 export type Bilingual = Record<LanguageCode, string>;
@@ -58,8 +58,12 @@ export class Language {
   }
 
   seats(count: number): string {
+    return this.count(count, this.words().seats);
+  }
+
+  // A whole phrase for each plural, since in Arabic the adjective changes with the number too.
+  count(count: number, plurals: Plurals): string {
     const rule = new Intl.PluralRules(this.code()).select(count);
-    const { seats } = this.words();
-    return (seats[rule] ?? seats.other).replace('{n}', String(count));
+    return (plurals[rule] ?? plurals.other).replace('{n}', String(count));
   }
 }

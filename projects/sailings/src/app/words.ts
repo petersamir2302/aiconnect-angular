@@ -4,7 +4,7 @@ import type { ToolStatus } from 'ngx-aiconnect';
 import type { RefusalCode } from './model';
 import type { WalletFailureCode } from '@tensorpass/aiconnect';
 
-type Plurals = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
+export type Plurals = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
 
 export interface Words {
   title: string;
@@ -20,7 +20,7 @@ export interface Words {
   noSailings: string;
   found: string;
   seats: Plurals;
-  seatsLeft: string;
+  seatsLeft: Plurals;
   full: string;
   perSeat: string;
   howMany: string;
@@ -101,7 +101,7 @@ export const EN: Words = {
   noSailings: 'The boats are home for the day. Pick another day above.',
   found: 'Found for you',
   seats: { one: '{n} seat', other: '{n} seats' },
-  seatsLeft: 'left',
+  seatsLeft: { one: '{n} seat left', other: '{n} seats left' },
   full: 'Full',
   perSeat: 'per seat',
   howMany: 'Seats',
@@ -214,7 +214,10 @@ export const AR: Words = {
   seats: {
     zero: 'لا مقاعد', one: 'مقعد واحد', two: 'مقعدان', few: '{n} مقاعد', many: '{n} مقعدًا', other: '{n} مقعد',
   },
-  seatsLeft: 'متاح',
+  seatsLeft: {
+    zero: 'لا مقاعد متاحة', one: 'مقعد واحد متاح', two: 'مقعدان متاحان', few: '{n} مقاعد متاحة', many: '{n} مقعدًا متاحًا',
+    other: '{n} مقعد متاح',
+  },
   full: 'مكتملة',
   perSeat: 'للمقعد',
   howMany: 'المقاعد',
