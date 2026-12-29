@@ -1,0 +1,46 @@
+# ngx-aiconnect
+
+[AI Connect](https://github.com/tensorpass/aiconnect) for Angular: the visitor's own AI account as signals. It covers the connection, a streaming conversation, tool calls and approval cards, and it draws nothing, so the interface is yours.
+
+It needs Angular 22 and `@tensorpass/aiconnect` 0.1.30 or later.
+
+```ts
+// app.config.ts
+export const appConfig: ApplicationConfig = {
+  providers: [provideAiConnect({ siteKey: 'tpk_...' })],
+};
+```
+
+```ts
+@Component({
+  selector: 'app-chat',
+  template: `
+    @for (turn of chat.turns(); track turn.id) {
+      <p>{{ turn.question }}</p>
+      <p>{{ turn.answer }}</p>
+    }
+    @if (chat.pending(); as card) {
+      <p>Run {{ card.request.call.name }}?</p>
+      <button (click)="card.answer('approve')">Approve</button>
+      <button (click)="card.answer('decline')">Decline</button>
+    }
+    <input #question (keydown.enter)="chat.ask(question.value)" [disabled]="!connection.answering()" />
+  `,
+})
+export class Chat {
+  readonly connection = inject(AiConnection);
+  readonly chat = injectAiChat({
+    system: () => 'You help the visitors of this shop.',
+    tools: new McpToolSource('/api/mcp', 'Shop'),
+    approval: { rules: [{ tool: 'place_order', effect: 'ask' }] },
+  });
+}
+```
+
+| Export | What it is |
+| --- | --- |
+| `provideAiConnect(options)` | Provides the page's one `AiConnect` client, which `AI_CONNECT` injects. |
+| `AiConnection` | `state`, the connection as a signal; `answering`, what a question goes out on, free answers included; and `client`, for `connect()`, `signIn()` and `disconnect()`. |
+| `injectAiChat(options)` | A conversation: the signals `turns`, `busy` and `pending`, and `ask`, `stop`, `retry` and `clear`. It stops its answer when the component or service that created it goes away. |
+
+The SDK's question and answer guards are always on. Each turn's `tools` say what became of every call, `unsettled` included: a call that was running when the visitor pressed Stop, and may have acted.

@@ -1,0 +1,14 @@
+{
+  "name": "ngx-aiconnect",
+  "version": "0.1.0",
+  "peerDependencies": {
+    "@angular/core": "^22.3.0",
+    "@tensorpass/aiconnect": "^0.1.30"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/public-api.ts"
+  },
+  "license": "Apache-2.0",
+  "description": "AI Connect for Angular: the visitor's own AI as signals."
+}
