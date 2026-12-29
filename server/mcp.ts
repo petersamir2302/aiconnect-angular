@@ -33,7 +33,13 @@ function withSailing(bookings: Booking[], now: Date) {
   });
 }
 
-function sailingsServer(bookings: Booking[], save: (bookings: Booking[]) => void, now: Date): McpServer {
+function sailingsServer(kept: Booking[], store: (bookings: Booking[]) => void, now: Date): McpServer {
+  // One request may carry several calls, and each reads what the one before it left.
+  let bookings = kept;
+  const save = (next: Booking[]) => {
+    bookings = next;
+    store(next);
+  };
   const server = new McpServer({ name: 'shiraa', version: '1.0.0' });
 
   server.registerTool('search_sailings', {

@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, get } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
 import { IDEMPOTENCY_KEY_META } from '@tensorpass/aiconnect/approval-token';
@@ -10,6 +10,7 @@ import { LOCAL_CONNECT_SOURCES } from '@tensorpass/aiconnect/local-connection';
 import { handleMcp } from './mcp.js';
 import { weekOfSailings } from './schedule.js';
 import type { Sailing } from './schedule.js';
+import { site } from './site.js';
 
 const NOW = new Date('2026-12-29T07:00:00Z');
 const server = createServer((request, response) => void handleMcp(request, response, NOW));
@@ -35,6 +36,10 @@ function visitor(headers: Record<string, string> = {}) {
     post,
     tamper: (change: (cookie: string) => string) => {
       cookie = change(cookie);
+    },
+    // Several calls in one request, as the protocol allows.
+    async send(calls: unknown[]) {
+      cookie = (await post(calls)).headers.get('set-cookie')?.split(';')[0] ?? cookie;
     },
     async call(name: string, args: Record<string, unknown> = {}, key?: string) {
       const params = { name, arguments: args, ...(key && { _meta: { [IDEMPOTENCY_KEY_META]: key } }) };
@@ -87,6 +92,30 @@ test('two copies of one call make one booking', async () => {
   assert.equal(read<{ bookings: unknown[] }>(await guest.call('list_bookings')).bookings.length, 1);
   await guest.call('book_sailing', args, 'another-key');
   assert.equal(read<{ bookings: unknown[] }>(await guest.call('list_bookings')).bookings.length, 2);
+});
+
+test('two calls in one request both keep what they did', async () => {
+  const guest = visitor();
+  const call = (id: number, name: string, args: object) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } });
+  const args = { sailing_id: free.id, seats: 1 };
+  await guest.send([call(1, 'book_sailing', args), call(2, 'book_sailing', args)]);
+  const { bookings } = read<{ bookings: { ref: string }[] }>(await guest.call('list_bookings'));
+  assert.equal(bookings.length, 2);
+  await guest.send(bookings.map(({ ref }, id) => call(id, 'cancel_booking', { ref })));
+  assert.deepEqual(read(await guest.call('list_bookings')), { bookings: [] });
+});
+
+test('an address that is no address gets an answer, and the server goes on', async (context) => {
+  const pages = createServer(site);
+  context.after(() => pages.close());
+  await new Promise<void>((resolve) => pages.listen(0, resolve));
+  const { port } = pages.address() as AddressInfo;
+  const status = (path: string) => new Promise((resolve, reject) => {
+    get({ port, path }, (response) => resolve(response.resume().statusCode)).on('error', reject);
+  });
+  assert.equal(await status('//'), 400);
+  assert.equal(await status('/%'), 404);
+  assert.equal(await status('/../package.json'), 404);
 });
 
 test('it refuses more seats than are left, an unknown sailing and an unknown booking', async () => {

@@ -11,7 +11,7 @@
     "serve": "tsx server/index.ts",
     "typecheck": "tsc -p tsconfig.server.json",
     "test:lib": "ng test ngx-aiconnect --watch=false",
-    "test:server": "tsx --test server/*.test.ts",
+    "test:server": "tsx --test --test-timeout=20000 server/*.test.ts",
     "test:e2e": "playwright test",
     "test": "concurrently -g \"npm:typecheck\" \"npm:test:lib\" \"npm:test:server\""
   },
