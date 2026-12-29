@@ -6,7 +6,7 @@ import { installWallet } from './wallet';
 const CARD_SETTLES_MS = 600;
 
 async function openChat(page: Page): Promise<void> {
-  const open = page.getByRole('button', { name: /Ask the assistant|اسأل المساعد/ });
+  const open = page.getByRole('button', { name: /Ask the assistant|Waiting for your approval|اسأل المساعد/ });
   if (await open.isVisible()) {
     await open.click();
   }
@@ -65,6 +65,25 @@ test('a declined card books nothing', async ({ page }) => {
   await expect(page.getByText('All right, nothing is booked.')).toBeVisible();
   await expect(page.getByText('Booking: you declined')).toBeVisible();
   await expect(tickets(page)).toHaveCount(0);
+});
+
+test('on a phone the page stays in view above the chat, and a hidden card says so', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'The chat is beside the page on a desktop');
+  await installWallet(page);
+  await page.goto('/');
+  await openChat(page);
+  await ask(page, 'A sunset for two');
+  await expect(page.getByText('Shall I book it?')).toBeVisible();
+  const sheet = (await page.locator('#chat').boundingBox())!;
+  const sail = (await found(page).first().boundingBox())!;
+  expect(sail.y).toBeGreaterThanOrEqual(0);
+  expect(sail.y + sail.height).toBeLessThanOrEqual(sheet.y);
+  await ask(page, 'Book it');
+  await page.getByRole('button', { name: 'Approve' }).waitFor();
+  await closeChat(page);
+  await page.getByRole('button', { name: 'Waiting for your approval' }).click();
+  await answerCard(page, 'Approve');
+  await expect(tickets(page)).toHaveCount(1);
 });
 
 test('an answer that fails after it booked goes on without booking again', async ({ page }) => {

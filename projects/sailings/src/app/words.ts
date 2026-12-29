@@ -38,6 +38,7 @@ export interface Words {
   onBoat: string;
   chatTitle: string;
   chatOpen: string;
+  chatWaiting: string;
   chatIntro: string;
   examples: string[];
   placeholder: string;
@@ -112,6 +113,7 @@ export const EN: Words = {
   onBoat: 'on',
   chatTitle: 'Ask about a sailing',
   chatOpen: 'Ask the assistant',
+  chatWaiting: 'Waiting for your approval',
   chatIntro: 'It reads the same timetable as you. It asks before it books or cancels anything.',
   examples: ['Something quiet at sunset for two', 'What leaves early tomorrow?', 'The cheapest trip with four seats'],
   placeholder: 'What kind of day do you want?',
@@ -213,6 +215,7 @@ export const AR: Words = {
   onBoat: 'على',
   chatTitle: 'اسأل عن رحلة',
   chatOpen: 'اسأل المساعد',
+  chatWaiting: 'في انتظار موافقتك',
   chatIntro: 'يقرأ جدول الرحلات نفسه الذي تراه، ويستأذنك قبل أي حجز أو إلغاء.',
   examples: ['رحلة هادئة وقت الغروب لشخصين', 'ما أول رحلة غدًا؟', 'أرخص رحلة فيها أربعة مقاعد'],
   placeholder: 'أي يوم تتمنى؟',

@@ -84,6 +84,7 @@ function paragraphsOf(text: string): Paragraph[] {
     :host { display: grid; grid-template-rows: auto 1fr auto auto; gap: .75rem; min-height: 0; }
     header, .source { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
     :is(header, .source) button { flex: none; }
+    header { padding-inline-end: var(--close, 0); }
     h2, p { margin: 0; }
     h2 { font-size: 1.125rem; }
     .talk { display: flex; flex-direction: column; gap: .75rem; min-height: 0; margin: -.25rem; padding: .25rem;

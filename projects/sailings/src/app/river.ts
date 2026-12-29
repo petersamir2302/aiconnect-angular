@@ -22,7 +22,7 @@ const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.
     </div>
     <ol class="water">
       @for (sailing of sailings.ofDay(); track sailing.id) {
-        <li [style.--start]="start(sailing)" [style.--length]="sailing.minutes / minutes"
+        <li [id]="sailing.id" [style.--start]="start(sailing)" [style.--length]="sailing.minutes / minutes"
           [style.--line]="lines().indexOf(sailing.boat.en) + 1">
           <button type="button" class="sail" [class.found]="sailings.found().has(sailing.id)"
             [class.full]="!sailing.seatsLeft" [attr.aria-expanded]="sailings.openId() === sailing.id"
