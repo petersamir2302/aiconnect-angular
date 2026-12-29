@@ -2,7 +2,7 @@
 
 export { AI_CONNECT, provideAiConnect } from './lib/provide-ai-connect';
 export { AiConnection } from './lib/ai-connection';
-export { injectAiChat } from './lib/ai-chat';
+export { injectAiChat, partsOf } from './lib/ai-chat';
 export type {
-  AiChat, AiChatOptions, ChatTurn, PendingApproval, ToolActivity, ToolStatus, TurnStatus,
+  AiChat, AiChatOptions, ChatPart, ChatTurn, OpenExchange, PendingApproval, SavedChat, ToolActivity, ToolStatus, TurnStatus,
 } from './lib/ai-chat';

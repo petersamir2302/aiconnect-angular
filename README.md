@@ -52,7 +52,7 @@ No test needs an AI account. The browser tests put a wallet with a scripted mode
 ## What it leaves out
 
 - Seats are only taken for the visitor who booked them. Real stock needs a database.
-- The conversation is gone after a reload. The bookings stay.
+- The conversation lasts as long as its tab, and moves to no other device. The bookings stay for two weeks.
 - Attachments, dictation, the second factor and server rendering, which the SDK supports, are not in the library.
 - `/api/mcp` has no rate limit. A real site should add one.
 

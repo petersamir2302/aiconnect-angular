@@ -2,8 +2,20 @@
 
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { AiConnection, injectAiChat } from 'ngx-aiconnect';
+import type { SavedChat } from 'ngx-aiconnect';
 import { Language } from './language';
 import { Sailings } from './sailings';
+
+// The conversation lasts as long as the tab, through a reload.
+const KEY = 'shiraa:chat';
+
+function savedChat(): SavedChat | undefined {
+  try {
+    return JSON.parse(sessionStorage.getItem(KEY) ?? 'null') ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class Assistant {
@@ -19,10 +31,18 @@ export class Assistant {
     // Both change the visitor's bookings, so each call shows its card, with no way to approve them all at once.
     approval: { rules: [{ tool: 'book_sailing', effect: 'ask' }, { tool: 'cancel_booking', effect: 'ask' }] },
     guard: { scope: 'the felucca sailings of Shiraa in Aswan and the visitor\'s bookings' },
+    saved: savedChat(),
     onToolResult: ({ name }, result) => this.sailings.follow(name, result),
   });
 
   constructor() {
+    addEventListener('pagehide', () => {
+      try {
+        sessionStorage.setItem(KEY, JSON.stringify(this.chat.save()));
+      } catch {
+        // A browser that refuses its storage starts the chat again.
+      }
+    });
     effect(() => {
       if (this.connection.answering() && this.waiting()) {
         untracked(() => {

@@ -4,7 +4,7 @@
 import { createEnvironmentInjector, EnvironmentInjector, runInInjectionContext, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { AiConnect, ChatRequest, ChatResponse, ConnectionState, ToolSource } from '@tensorpass/aiconnect';
-import { injectAiChat } from './ai-chat';
+import { injectAiChat, partsOf } from './ai-chat';
 import type { AiChatOptions } from './ai-chat';
 import { AiConnection } from './ai-connection';
 import { AI_CONNECT } from './provide-ai-connect';
@@ -74,6 +74,9 @@ describe('injectAiChat', () => {
     await settled();
     expect(chat.turns()[0]).toMatchObject({ question: 'When?', answer: 'Let me look.\n\nAt four.', status: 'done' });
     expect(chat.turns()[0].tools).toMatchObject([{ status: 'done', at: 'Let me look.'.length }]);
+    expect(partsOf(chat.turns()[0])).toMatchObject([
+      { type: 'text', text: 'Let me look.' }, { type: 'tool', tool: { status: 'done' } }, { type: 'text', text: 'At four.' },
+    ]);
     expect(seen).toHaveBeenCalledOnce();
     chat.ask('Sure?');
     await settled();
@@ -199,6 +202,34 @@ describe('injectAiChat', () => {
     chat.stop();
     await settled();
     expect(chat.turns()[0].tools[0].status).toBe('unsettled');
+  });
+
+  it('goes on with a conversation saved in the middle of an answer', async () => {
+    const before = open([says('Hello'), calls('book'), streamsUntilStopped('Boo')]);
+    before.chat.ask('Hi');
+    await before.settled();
+    before.chat.ask('Book two');
+    await vi.waitFor(() => expect(before.chat.turns()[1].answer).toContain('Boo'));
+    const saved = JSON.parse(JSON.stringify(before.chat.save()));
+    before.scope.destroy();
+    TestBed.resetTestingModule();
+    const { chat, asked, callTool, settled } = open([says('Booked.'), says('Bye')], { saved });
+    expect(chat.turns()).toMatchObject([{ answer: 'Hello', status: 'done' }, { status: 'stopped', tools: [{ status: 'done' }] }]);
+    chat.retry();
+    await settled();
+    expect(callTool).not.toHaveBeenCalled();
+    expect(roles(asked[0])).toEqual(['system', 'user', 'assistant', 'user', 'assistant', 'tool']);
+    chat.ask('Thanks');
+    await settled();
+    expect(chat.turns().map(({ id, answer }) => [id, answer])).toEqual([[0, 'Hello'], [1, 'Booked.'], [2, 'Bye']]);
+  });
+
+  it('gives the model no more steps than the site allows', async () => {
+    const { chat, asked, settled } = open([calls('look'), says('At four.')], { maxSteps: 2 });
+    chat.ask('When?');
+    await settled();
+    expect(asked).toHaveLength(2);
+    expect(chat.turns()[0].status).toBe('done');
   });
 
   it('stops its answer when its owner goes away', async () => {

@@ -2,8 +2,8 @@
 
 import { afterRenderEffect, Component, computed, ElementRef, inject, viewChild } from '@angular/core';
 import { failureCodeOf, GuardStop } from '@tensorpass/aiconnect';
-import { AiConnection } from 'ngx-aiconnect';
-import type { ChatTurn, ToolActivity } from 'ngx-aiconnect';
+import { AiConnection, partsOf } from 'ngx-aiconnect';
+import type { ToolActivity } from 'ngx-aiconnect';
 import { ApprovalCard } from './approval-card';
 import { Assistant } from './assistant';
 import { ConnectStep } from './connect-step';
@@ -43,15 +43,14 @@ function paragraphsOf(text: string): Paragraph[] {
       }
       @for (turn of chat.turns(); track turn.id) {
         <p class="asked" dir="auto">{{ turn.question }}</p>
-        @for (step of steps(turn); track $index) {
-          @if (step.tool; as tool) {
-            <p class="tool" [class]="tool.status">{{ words.toolNames[tool.call.name] }}@if (statusOf(tool); as status) {: {{ status }} }</p>
-          }
-          @for (paragraph of step.paragraphs; track $index) {
+        @for (part of partsOf(turn); track $index) {
+          @if (part.type === 'tool') {
+            <p class="tool" [class]="part.tool.status">{{ words.toolNames[part.tool.call.name] }}@if (statusOf(part.tool); as status) {: {{ status }} }</p>
+          } @else { @for (paragraph of paragraphsOf(part.text); track $index) {
             <p class="answer" dir="auto">
               @for (piece of paragraph; track $index) { @if (piece.strong) {<strong>{{ piece.text }}</strong>} @else {<ng-container>{{ piece.text }}</ng-container>} }
             </p>
-          }
+          } }
         }
         @switch (turn.status) {
           @case ('answering') { @if (!turn.answer && !chat.pending()) { <p class="thinking">{{ words.thinking }}</p> } }
@@ -105,6 +104,8 @@ export class Chat {
   protected readonly assistant = inject(Assistant);
   protected readonly connection = inject(AiConnection);
   protected readonly chat = this.assistant.chat;
+  protected readonly partsOf = partsOf;
+  protected readonly paragraphsOf = paragraphsOf;
   private readonly talk = viewChild.required<ElementRef<HTMLElement>>('talk');
   private readonly question = viewChild.required<ElementRef<HTMLInputElement>>('question');
 
@@ -155,14 +156,6 @@ export class Chat {
   protected statusOf({ status, call }: ToolActivity): string | undefined {
     const { toolStatus, toolDone } = this.language.words();
     return status === 'done' && CHANGES.includes(call.name) ? toolDone : toolStatus[status];
-  }
-
-  // The answer as it happened: its words up to the first call, then each call with the words that followed it.
-  protected steps({ answer, tools }: ChatTurn): { tool?: ToolActivity; paragraphs: Paragraph[] }[] {
-    return [
-      { paragraphs: paragraphsOf(answer.slice(0, tools[0]?.at)) },
-      ...tools.map((tool, index) => ({ tool, paragraphs: paragraphsOf(answer.slice(tool.at, tools[index + 1]?.at)) })),
-    ];
   }
 
   protected failure(error: unknown): string {

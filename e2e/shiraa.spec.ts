@@ -52,6 +52,12 @@ test('the assistant finds sailings on the page and books one the visitor approve
   await page.getByRole('button', { name: 'Keep it' }).click();
   await page.reload();
   await expect(tickets(page)).toHaveCount(1);
+  // The conversation is still there too, and goes on.
+  await openChat(page);
+  await expect(page.getByText('Done, your seats are booked.')).toBeVisible();
+  await expect(page.getByText('Booking: done')).toHaveCount(1);
+  await ask(page, 'Hello again');
+  await expect(page.getByText('Ask me about a sailing.')).toBeVisible();
 });
 
 test('a declined card books nothing', async ({ page }) => {
