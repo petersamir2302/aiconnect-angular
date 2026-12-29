@@ -16,6 +16,9 @@ export interface Sailing {
   priceEgp: number;
 }
 
+// Why the server refused a booking or a cancellation.
+export type RefusalCode = 'sailing_gone' | 'seats_gone' | 'booking_limit' | 'booking_gone';
+
 export interface Booking {
   ref: string;
   seats: number;

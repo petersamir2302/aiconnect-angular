@@ -3,9 +3,25 @@
 
 import { computed, Injectable, signal } from '@angular/core';
 import { isToolError, McpToolSource } from '@tensorpass/aiconnect';
-import type { Booking, Sailing } from './model';
+import type { Booking, RefusalCode, Sailing } from './model';
 
 const READ = 'search_sailings';
+
+export class Refusal extends Error {
+  constructor(readonly code: RefusalCode, message: string) {
+    super(message);
+  }
+}
+
+// A refusal is JSON after the SDK's own words for a failed tool. Any other failure is no answer from the server.
+function failureOf(result: string): Error {
+  try {
+    const { code, message } = JSON.parse(result.slice(result.indexOf('{'))) as { code: RefusalCode; message: string };
+    return new Refusal(code, message);
+  } catch {
+    return new Error(result);
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class Sailings {
@@ -106,7 +122,7 @@ export class Sailings {
   private async call<T>(tool: string, args: Record<string, unknown> = {}): Promise<T> {
     const result = await this.tools.callTool(tool, args);
     if (typeof result !== 'string' || isToolError(result)) {
-      throw new Error(typeof result === 'string' ? result : `${tool} returned no text`);
+      throw typeof result === 'string' ? failureOf(result) : new Error(`${tool} returned no text`);
     }
     return JSON.parse(result) as T;
   }

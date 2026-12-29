@@ -2,7 +2,8 @@
 
 import { Component, inject, signal } from '@angular/core';
 import { Language } from './language';
-import { Sailings } from './sailings';
+import type { RefusalCode } from './model';
+import { Refusal, Sailings } from './sailings';
 
 @Component({
   selector: 'app-tickets',
@@ -36,7 +37,7 @@ import { Sailings } from './sailings';
         <li class="none">{{ words.noTickets }}</li>
       }
     </ul>
-    @if (failed()) { <p role="alert" class="alert">{{ words.failures.site_tools_failed }}</p> }
+    @if (failure(); as code) { <p role="alert" class="alert">{{ code === 'offline' ? words.failures.site_tools_failed : words.refusals[code] }}</p> }
   `,
   styles: `
     h2 { margin: 0 0 .75rem; font-size: 1.125rem; }
@@ -65,16 +66,16 @@ export class Tickets {
   protected readonly sailings = inject(Sailings);
   protected readonly asking = signal<string | null>(null);
   protected readonly working = signal(false);
-  protected readonly failed = signal(false);
+  protected readonly failure = signal<RefusalCode | 'offline' | null>(null);
 
   protected async cancel(ref: string): Promise<void> {
     this.working.set(true);
-    this.failed.set(false);
+    this.failure.set(null);
     try {
       await this.sailings.cancel(ref);
     } catch (error) {
       console.error(error);
-      this.failed.set(true);
+      this.failure.set(error instanceof Refusal ? error.code : 'offline');
     } finally {
       this.working.set(false);
       this.asking.set(null);

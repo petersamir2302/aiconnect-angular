@@ -3,8 +3,8 @@
 
 import { afterRenderEffect, Component, computed, ElementRef, inject, input, linkedSignal, signal } from '@angular/core';
 import { Language } from './language';
-import type { Sailing } from './model';
-import { Sailings } from './sailings';
+import type { RefusalCode, Sailing } from './model';
+import { Refusal, Sailings } from './sailings';
 
 @Component({
   selector: 'app-sailing-card',
@@ -35,7 +35,7 @@ import { Sailings } from './sailings';
     } @else {
       <p class="order">{{ words.full }}</p>
     }
-    @if (failed()) { <p role="alert" class="alert">{{ words.failures.site_tools_failed }}</p> }
+    @if (failure(); as code) { <p role="alert" class="alert">{{ code === 'offline' ? words.failures.site_tools_failed : words.refusals[code] }}</p> }
     <button type="button" class="close" [attr.aria-label]="words.close" (click)="close()">×</button>
   `,
   styles: `
@@ -58,8 +58,10 @@ export class SailingCard {
   readonly sailing = input.required<Sailing>();
   protected readonly language = inject(Language);
   protected readonly sailings = inject(Sailings);
+  private readonly id = computed(() => this.sailing().id);
   protected readonly working = signal(false);
-  protected readonly failed = signal(false);
+  // Why the booking did not go through, until the visitor opens another sailing.
+  protected readonly failure = linkedSignal<string, RefusalCode | 'offline' | null>({ source: this.id, computation: () => null });
   // Two seats when there are two, for each sailing the visitor opens.
   protected readonly seats = linkedSignal(() => Math.min(2, this.sailing().seatsLeft));
   protected readonly returns = computed(() => {
@@ -68,7 +70,6 @@ export class SailingCard {
   });
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly id = computed(() => this.sailing().id);
 
   constructor() {
     // The card opens below the river, which on most screens is below the fold.
@@ -89,13 +90,13 @@ export class SailingCard {
 
   protected async book(): Promise<void> {
     this.working.set(true);
-    this.failed.set(false);
+    this.failure.set(null);
     try {
       await this.sailings.book(this.sailing().id, this.seats());
       this.sailings.openId.set(null);
     } catch (error) {
       console.error(error);
-      this.failed.set(true);
+      this.failure.set(error instanceof Refusal ? error.code : 'offline');
     } finally {
       this.working.set(false);
     }

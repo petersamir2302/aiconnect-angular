@@ -14,8 +14,11 @@ import type { Sailing } from './schedule.js';
 
 const MAX_BOOKINGS = 8;
 
+export type RefusalCode = 'sailing_gone' | 'seats_gone' | 'booking_limit' | 'booking_gone';
+
 const text = (value: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(value) }] });
-const refuse = (message: string) => ({ content: [{ type: 'text' as const, text: message }], isError: true });
+// The code is for the page, which says it in the visitor's language, and the message for the model.
+const refuse = (code: RefusalCode, message: string) => ({ ...text({ code, message }), isError: true });
 
 // The week as this visitor sees it: their own seats are taken too.
 function weekFor(bookings: Booking[], now: Date): Sailing[] {
@@ -79,15 +82,15 @@ function sailingsServer(kept: Booking[], store: (bookings: Booking[]) => void, n
     }
     const sailing = weekFor(bookings, now).find(({ id }) => id === sailingId);
     if (!sailing) {
-      return refuse('No sailing has this id, or it has already left. Search again.');
+      return refuse('sailing_gone', 'No sailing has this id, or it has already left. Search again.');
     }
     if (sailing.seatsLeft < seats) {
-      return refuse(`Only ${sailing.seatsLeft} seats are left on this sailing.`);
+      return refuse('seats_gone', `Only ${sailing.seatsLeft} seats are left on this sailing.`);
     }
     // A booking whose sailing has left no longer counts, and leaves the cookie here.
     const current = bookings.filter((booking) => weekOfSailings(now).some(({ id }) => id === booking.sailingId));
     if (current.length >= MAX_BOOKINGS) {
-      return refuse(`A visitor can hold ${MAX_BOOKINGS} bookings at most. Cancel one first.`);
+      return refuse('booking_limit', `A visitor can hold ${MAX_BOOKINGS} bookings at most. Cancel one first.`);
     }
     const booking = { ref, sailingId, seats };
     save([...current, booking]);
@@ -101,7 +104,7 @@ function sailingsServer(kept: Booking[], store: (bookings: Booking[]) => void, n
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   }, ({ ref }) => {
     if (!bookings.some((booking) => booking.ref === ref)) {
-      return refuse('The visitor has no booking with this reference.');
+      return refuse('booking_gone', 'The visitor has no booking with this reference.');
     }
     save(bookings.filter((booking) => booking.ref !== ref));
     return text({ cancelled: ref });

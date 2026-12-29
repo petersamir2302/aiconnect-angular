@@ -84,6 +84,17 @@ test('a booking takes its seats for the visitor who made it, and a cancellation 
   assert.equal(await seatsLeft(guest), free.seatsLeft);
 });
 
+test('a visitor holds eight bookings at most', async () => {
+  const guest = visitor();
+  const roomy = weekOfSailings(NOW).filter(({ seatsLeft }) => seatsLeft > 0).slice(0, 9);
+  for (const { id } of roomy.slice(0, 8)) {
+    assert.ok(!(await guest.call('book_sailing', { sailing_id: id, seats: 1 })).failed);
+  }
+  const ninth = await guest.call('book_sailing', { sailing_id: roomy[8].id, seats: 1 });
+  assert.ok(ninth.failed);
+  assert.equal(read<{ code: string }>(ninth).code, 'booking_limit');
+});
+
 test('two copies of one call make one booking', async () => {
   const guest = visitor();
   const args = { sailing_id: free.id, seats: 1 };
@@ -120,9 +131,15 @@ test('an address that is no address gets an answer, and the server goes on', asy
 
 test('it refuses more seats than are left, an unknown sailing and an unknown booking', async () => {
   const guest = visitor();
-  assert.ok((await guest.call('book_sailing', { sailing_id: free.id, seats: 10 })).failed || free.seatsLeft === 10);
-  assert.ok((await guest.call('book_sailing', { sailing_id: '2020-01-01-dawn', seats: 1 })).failed);
-  assert.ok((await guest.call('cancel_booking', { ref: 'SH-AAAAA' })).failed);
+  const codeOf = async (name: string, args: Record<string, unknown>) => {
+    const refused = await guest.call(name, args);
+    assert.ok(refused.failed);
+    return read<{ code: string }>(refused).code;
+  };
+  await guest.call('book_sailing', { sailing_id: free.id, seats: 1 });
+  assert.equal(await codeOf('book_sailing', { sailing_id: free.id, seats: free.seatsLeft }), 'seats_gone');
+  assert.equal(await codeOf('book_sailing', { sailing_id: '2020-01-01-dawn', seats: 1 }), 'sailing_gone');
+  assert.equal(await codeOf('cancel_booking', { ref: 'SH-AAAAA' }), 'booking_gone');
   assert.ok((await guest.call('book_sailing', { sailing_id: free.id, seats: 0 })).failed);
 });
 

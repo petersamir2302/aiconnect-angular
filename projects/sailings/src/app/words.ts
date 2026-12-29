@@ -1,6 +1,7 @@
 // Every word of the page, in English and Arabic.
 
 import type { ToolStatus } from 'ngx-aiconnect';
+import type { RefusalCode } from './model';
 import type { WalletFailureCode } from '@tensorpass/aiconnect';
 
 type Plurals = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
@@ -78,6 +79,7 @@ export interface Words {
   toolDone: string;
   stopped: string;
   failures: Partial<Record<WalletFailureCode, string>>;
+  refusals: Record<RefusalCode, string>;
   failed: string;
   guarded: string;
   demo: string;
@@ -180,6 +182,12 @@ export const EN: Words = {
     wallet_locked: 'AI Wallet is locked. Unlock it, then try again.',
     no_account: 'AI Wallet has no AI account yet. Add one, then try again.',
     site_tools_failed: 'The timetable is not responding. Try again in a moment.',
+  },
+  refusals: {
+    sailing_gone: 'This sailing has already left. Pick another one.',
+    seats_gone: 'There are not that many seats left on this sailing.',
+    booking_limit: 'You can hold 8 bookings at most. Cancel one first.',
+    booking_gone: 'This booking no longer exists.',
   },
   failed: 'Your AI could not answer. Try again in a moment.',
   guarded: 'I can only help with sailings and your bookings here.',
@@ -285,6 +293,12 @@ export const AR: Words = {
     wallet_locked: 'AI Wallet مقفلة. افتحها ثم حاول مرة أخرى.',
     no_account: 'لا حساب في AI Wallet بعد. أضف حسابًا ثم حاول مرة أخرى.',
     site_tools_failed: 'جدول الرحلات لا يستجيب. حاول بعد قليل.',
+  },
+  refusals: {
+    sailing_gone: 'غادرت هذه الرحلة بالفعل. اختر رحلة أخرى.',
+    seats_gone: 'لم يبقَ في هذه الرحلة هذا العدد من المقاعد.',
+    booking_limit: 'الحد الأقصى 8 حجوزات. ألغِ واحدًا أولًا.',
+    booking_gone: 'لم يعد هذا الحجز موجودًا.',
   },
   failed: 'تعذرت الإجابة. حاول بعد قليل.',
   guarded: 'أستطيع المساعدة في الرحلات وحجوزاتك فقط.',

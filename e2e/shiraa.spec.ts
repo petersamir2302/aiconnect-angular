@@ -192,6 +192,27 @@ test('picking a sail brings its details into view', async ({ page }) => {
   await expect(sail).toBeFocused();
 });
 
+test('a ninth booking is refused with the reason, which goes when another sail is picked', async ({ page }) => {
+  await page.goto('/');
+  const post = (data: unknown) => page.request.post('/api/mcp', { headers: { accept: 'application/json, text/event-stream' }, data });
+  const call = (id: number, name: string, args: object = {}) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } });
+  const { result } = await (await post(call(1, 'search_sailings', { seats: 1 }))).json();
+  const { sailings } = JSON.parse(result.content[0].text) as { sailings: { id: string; date: string }[] };
+  // A day with two sails to pick, and eight sailings of the other days to hold before that.
+  const day = sailings.find(({ date }, index) => sailings[index + 1]?.date === date)!.date;
+  const others = sailings.filter(({ date }) => date !== day).slice(0, 8);
+  await post(others.map(({ id }, index) => call(index, 'book_sailing', { sailing_id: id, seats: 1 })));
+  await page.reload();
+  await expect(tickets(page)).toHaveCount(8);
+  await page.locator('.days button').filter({ has: page.locator('b', { hasText: new RegExp(`^${Number(day.slice(8))}$`) }) }).click();
+  const sails = page.locator('.sail:not(.full)');
+  await sails.nth(0).click();
+  await page.getByRole('button', { name: /^Book for/ }).click();
+  await expect(page.getByRole('alert')).toHaveText('You can hold 8 bookings at most. Cancel one first.');
+  await sails.nth(1).click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 test('Arabic turns the page around and keeps the conversation working', async ({ page }) => {
   await installWallet(page);
   await page.goto('/');
