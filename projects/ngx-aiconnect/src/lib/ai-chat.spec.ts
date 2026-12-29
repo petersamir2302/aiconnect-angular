@@ -224,6 +224,15 @@ describe('injectAiChat', () => {
     expect(chat.turns().map(({ id, answer }) => [id, answer])).toEqual([[0, 'Hello'], [1, 'Booked.'], [2, 'Bye']]);
   });
 
+  it('answers from the session the site gives, with no account connected', async () => {
+    const session = { providerId: 'example', model: 'script', chat: async (request: ChatRequest) => says('Scripted')(request) };
+    const { chat, asked, settled } = open([], { session: () => session }, { status: 'disconnected' });
+    expect(chat.ask('Hi')).toBe(true);
+    await settled();
+    expect(chat.turns()[0]).toMatchObject({ answer: 'Scripted', status: 'done' });
+    expect(asked).toEqual([]);
+  });
+
   it('gives the model no more steps than the site allows', async () => {
     const { chat, asked, settled } = open([calls('look'), says('At four.')], { maxSteps: 2 });
     chat.ask('When?');

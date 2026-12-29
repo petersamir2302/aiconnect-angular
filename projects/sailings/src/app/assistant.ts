@@ -3,6 +3,7 @@
 import { effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { AiConnection, injectAiChat } from 'ngx-aiconnect';
 import type { SavedChat } from 'ngx-aiconnect';
+import { Example } from './example';
 import { Language } from './language';
 import { Sailings } from './sailings';
 
@@ -24,6 +25,9 @@ export class Assistant {
   private readonly connection = inject(AiConnection);
   // Asked before anything could answer. It goes out once the visitor connects, so they never type it twice.
   readonly waiting = signal('');
+  private readonly script = inject(Example);
+  // Whether the script answers in place of an AI. The page says so for as long as it does.
+  readonly example = signal(false);
 
   readonly chat = injectAiChat({
     system: () => this.instructions(),
@@ -32,19 +36,27 @@ export class Assistant {
     approval: { rules: [{ tool: 'book_sailing', effect: 'ask' }, { tool: 'cancel_booking', effect: 'ask' }] },
     guard: { scope: 'the felucca sailings of Shiraa in Aswan and the visitor\'s bookings' },
     saved: savedChat(),
-    onToolResult: ({ name }, result) => this.sailings.follow(name, result),
+    session: () => (this.example() ? this.script.session : undefined),
+    onToolResult: ({ name }, result) => {
+      this.sailings.follow(name, result);
+      this.script.follow(name, result);
+    },
   });
 
   constructor() {
     addEventListener('pagehide', () => {
       try {
-        sessionStorage.setItem(KEY, JSON.stringify(this.chat.save()));
+        if (this.example()) {
+          sessionStorage.removeItem(KEY);
+        } else {
+          sessionStorage.setItem(KEY, JSON.stringify(this.chat.save()));
+        }
       } catch {
         // A browser that refuses its storage starts the chat again.
       }
     });
     effect(() => {
-      if (this.connection.answering() && this.waiting()) {
+      if (this.connection.answering() && this.waiting() && !this.example()) {
         untracked(() => {
           const question = this.waiting();
           this.waiting.set('');
@@ -64,13 +76,24 @@ export class Assistant {
 
   ask(question: string): void {
     const text = question.trim();
+    if (text && this.example()) {
+      this.startAgain();
+    }
     if (text && !this.chat.ask(text) && !this.chat.busy()) {
       this.waiting.set(text);
       this.connection.carryQuestion(text);
     }
   }
 
+  watchExample(): void {
+    this.startAgain();
+    this.script.begin();
+    this.example.set(true);
+    this.chat.ask(this.language.words().example.question);
+  }
+
   startAgain(): void {
+    this.example.set(false);
     this.waiting.set('');
     this.connection.carryQuestion('');
     this.sailings.found.set(new Set());

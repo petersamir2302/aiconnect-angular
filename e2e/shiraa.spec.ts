@@ -24,6 +24,13 @@ async function answerCard(page: Page, answer: 'Approve' | 'Decline'): Promise<vo
   await button.click();
 }
 
+// The river still shows the day before until the page has drawn the one just picked.
+async function pickDay(page: Page, index: number): Promise<void> {
+  const day = page.locator('.days button').nth(index);
+  await day.click();
+  await expect(day).toHaveAttribute('aria-pressed', 'true');
+}
+
 const closeChat = async (page: Page) => page.keyboard.press('Escape');
 const found = (page: Page) => page.locator('.sail.found');
 const tickets = (page: Page) => page.locator('.ticket');
@@ -147,13 +154,33 @@ test('without a wallet the page offers one, and still books by hand', async ({ p
     : page.getByRole('link', { name: 'Add AI Wallet' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Sign in with OpenRouter/ })).toBeVisible();
   await closeChat(page);
-  await page.locator('.days button').nth(2).click();
+  await pickDay(page, 2);
   await page.locator('.sail:not(.full)').first().click();
   await page.getByRole('button', { name: /^Book for/ }).click();
   await expect(tickets(page)).toHaveCount(1);
   await page.getByRole('button', { name: 'Cancel booking' }).click();
   await page.getByRole('button', { name: 'Yes, cancel' }).click();
   await expect(tickets(page)).toHaveCount(0);
+});
+
+test('a visitor with no AI can watch an example, which books only what they approve', async ({ page }) => {
+  await page.goto('/');
+  await openChat(page);
+  await expect(page.getByText('It answers with your own AI account')).toBeVisible();
+  await page.getByRole('button', { name: 'Watch a scripted example' }).click();
+  await expect(page.getByText('A scripted example. No AI is answering.')).toBeVisible();
+  await answerCard(page, 'Decline');
+  await expect(page.getByText('All right, nothing is booked.')).toBeVisible();
+  await expect(tickets(page)).toHaveCount(0);
+  await page.getByRole('button', { name: 'End the example' }).click();
+  await page.getByRole('button', { name: 'Watch a scripted example' }).click();
+  await answerCard(page, 'Approve');
+  await expect(page.getByText('the booking is real on this page')).toBeVisible();
+  await expect(tickets(page)).toHaveCount(1);
+  // A question of their own ends the example, and asks for an AI.
+  await ask(page, 'And in the morning?');
+  await expect(page.getByText('Connect your AI to get the answer')).toBeVisible();
+  await expect(page.getByText('A scripted example. No AI is answering.')).toHaveCount(0);
 });
 
 test('the question is back in its box after the reload that starts a new wallet', async ({ page, isMobile }) => {
@@ -182,7 +209,7 @@ test('Chrome on an iPhone hands the question over to Safari', async ({ browser, 
 
 test('picking a sail brings its details into view', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.days button').nth(2).click();
+  await pickDay(page, 2);
   const sail = page.locator('.sail:not(.full)').first();
   await sail.click();
   const card = page.locator('app-sailing-card');
@@ -210,7 +237,9 @@ test('a ninth booking is refused with the reason, which goes when another sail i
   await post(others.map(({ id }, index) => call(index, 'book_sailing', { sailing_id: id, seats: 1 })));
   await page.reload();
   await expect(tickets(page)).toHaveCount(8);
-  await page.locator('.days button').filter({ has: page.locator('b', { hasText: new RegExp(`^${Number(day.slice(8))}$`) }) }).click();
+  const button = page.locator('.days button').filter({ has: page.locator('b', { hasText: new RegExp(`^${Number(day.slice(8))}$`) }) });
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
   const sails = page.locator('.sail:not(.full)');
   await sails.nth(0).click();
   await page.getByRole('button', { name: /^Book for/ }).click();
@@ -221,7 +250,7 @@ test('a ninth booking is refused with the reason, which goes when another sail i
 
 test('the keyboard keeps its place through a booking and a cancellation', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.days button').nth(2).click();
+  await pickDay(page, 2);
   await page.locator('.sail:not(.full)').first().press('Enter');
   await page.getByRole('button', { name: /^Book for/ }).press('Enter');
   await expect(tickets(page)).toBeFocused();

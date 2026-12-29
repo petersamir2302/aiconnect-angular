@@ -69,6 +69,8 @@ export interface AiChatOptions {
   toolImages?: boolean;
   // What checks a call in the Auto mode, in place of the visitor's own AI.
   classifier?: ProviderSession;
+  // Answers in place of the visitor's account while it gives a session: a scripted example, or a test.
+  session?: () => ProviderSession | undefined;
   // A conversation to go on with, as `save` gave it.
   saved?: SavedChat;
 }
@@ -132,6 +134,7 @@ export function injectAiChat(options: AiChatOptions): AiChat {
   const policy = options.approval === undefined ? undefined : approvalPolicyOf(options.approval);
   const turns = signal<readonly ChatTurn[]>(options.saved?.turns ?? []);
   const pending = signal<PendingApproval | null>(null);
+  const answering = () => options.session?.() ?? connection.answering()?.session;
   const busy = computed(() => turns().at(-1)?.status === 'answering');
   let transcript = options.saved?.messages ?? [];
   // The exchange of a question that runs, or whose answer broke off.
@@ -173,7 +176,7 @@ export function injectAiChat(options: AiChatOptions): AiChat {
   });
 
   async function run(id: number, start: OpenExchange, signalOf: AbortController): Promise<void> {
-    const { session } = connection.answering()!;
+    const session = answering()!;
     const { signal: stopped } = signalOf;
     let made = start;
     const keep = (next: OpenExchange) => {
@@ -266,7 +269,7 @@ export function injectAiChat(options: AiChatOptions): AiChat {
 
   function ask(question: string): boolean {
     const text = question.trim();
-    if (!text || running || !connection.answering()) {
+    if (!text || running || !answering()) {
       return false;
     }
     // The next question follows on what an answer that broke off had done. One that did nothing leaves no trace.
@@ -286,7 +289,7 @@ export function injectAiChat(options: AiChatOptions): AiChat {
   function retry(): void {
     const last = turns().at(-1);
     const start = unfinished;
-    if (last && start && !running && connection.answering()) {
+    if (last && start && !running && answering()) {
       // A card nobody answered comes back as a new one.
       change(last.id, ({ id, question, answer, tools }) => ({
         id, question, answer: answer.slice(0, start.at), tools: tools.filter(({ status }) => status !== 'expired'),

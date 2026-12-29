@@ -40,6 +40,12 @@ function paragraphsOf(text: string): Paragraph[] {
             <li><button type="button" (click)="assistant.ask(example)">{{ example }}</button></li>
           }
         </ul>
+        @if (connection.state().status !== 'connected') {
+          <div class="watch">
+            @if (!connection.answering()) { <p>{{ words.needsAi }}</p> }
+            <button type="button" class="quiet" (click)="assistant.watchExample()">{{ words.example.watch }}</button>
+          </div>
+        }
       }
       @for (turn of chat.turns(); track turn.id) {
         <p class="asked" dir="auto">{{ turn.question }}</p>
@@ -75,7 +81,8 @@ function paragraphsOf(text: string): Paragraph[] {
     </form>
     @if (source(); as source) {
       <p class="source">{{ source }}
-        @if (connection.state().status === 'connected') { <button type="button" class="quiet" (click)="connection.client.disconnect()">{{ words.disconnect }}</button> }
+        @if (assistant.example()) { <button type="button" class="quiet" (click)="assistant.startAgain()">{{ words.example.end }}</button> }
+        @else if (connection.state().status === 'connected') { <button type="button" class="quiet" (click)="connection.client.disconnect()">{{ words.disconnect }}</button> }
       </p>
     }
   `,
@@ -89,6 +96,8 @@ function paragraphsOf(text: string): Paragraph[] {
     .talk { display: flex; flex-direction: column; gap: .75rem; min-height: 0; margin: -.25rem; padding: .25rem;
       overflow-y: auto; overscroll-behavior: contain; }
     .intro, .thinking, .ended, .source, .tool { color: var(--muted); font-size: .8125rem; }
+    .watch { padding-top: .75rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .8125rem; }
+    .watch button { margin-inline-start: -.5rem; text-align: start; }
     .examples { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
     .examples button { width: 100%; text-align: start; font-weight: 400; }
     .declined, .failed, .unsettled { color: var(--ink); }
@@ -110,12 +119,15 @@ export class Chat {
   private readonly question = viewChild.required<ElementRef<HTMLInputElement>>('question');
 
   // After a question that could not go out, and once the free answers ran out under a finished conversation.
-  protected readonly needsConnection = computed(() => !this.connection.answering()
+  protected readonly needsConnection = computed(() => !this.connection.answering() && !this.assistant.example()
     && (this.assistant.waiting() !== '' || (this.chat.turns().length > 0 && !this.chat.busy())));
 
   protected readonly source = computed(() => {
     const state = this.connection.state();
     const words = this.language.words();
+    if (this.assistant.example()) {
+      return words.example.source;
+    }
     if (state.status === 'connected') {
       return words.answeredBy(state.providerName);
     }
@@ -147,7 +159,8 @@ export class Chat {
   protected submit(event: Event): void {
     event.preventDefault();
     const { nativeElement } = this.question();
-    if (nativeElement.value.trim() && !this.chat.busy()) {
+    // A question of the visitor's own does not wait for the example to end.
+    if (nativeElement.value.trim() && (!this.chat.busy() || this.assistant.example())) {
       this.assistant.ask(nativeElement.value);
       nativeElement.value = '';
     }

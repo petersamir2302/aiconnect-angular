@@ -44,6 +44,12 @@ export interface Words {
   chatWaiting: string;
   chatIntro: string;
   examples: string[];
+  needsAi: string;
+  // What the scripted example says.
+  example: {
+    watch: string; source: string; end: string; question: string; looking: string; nothing: string;
+    offer: (route: string, day: string, time: string) => string; booked: string; declined: string; failed: string;
+  };
   placeholder: string;
   question: string;
   send: string;
@@ -125,6 +131,19 @@ export const EN: Words = {
   chatWaiting: 'Waiting for your approval',
   chatIntro: 'It reads the same timetable as you. It asks before it books or cancels anything.',
   examples: ['Something quiet at sunset for two', 'What leaves early tomorrow?', 'The cheapest trip with four seats'],
+  needsAi: 'It answers with your own AI account, which you connect when you ask. None at hand?',
+  example: {
+    watch: 'Watch a scripted example',
+    source: 'A scripted example. No AI is answering.',
+    end: 'End the example',
+    question: 'A sunset for two, and book it please',
+    looking: 'Let me look at the evenings.',
+    nothing: 'No boat has two seats at sunset this week.',
+    offer: (route, day, time) => `**${route}** on ${day} at ${time} has room for two. Approve the card and the seats are yours.`,
+    booked: 'Done. The script wrote these words, but the booking is real on this page, and you can cancel it under Your bookings.',
+    declined: 'All right, nothing is booked. The assistant cannot book without your approval.',
+    failed: 'The seats could not be booked this time.',
+  },
   placeholder: 'What kind of day do you want?',
   question: 'Your question',
   send: 'Ask',
@@ -241,6 +260,19 @@ export const AR: Words = {
   chatWaiting: 'في انتظار موافقتك',
   chatIntro: 'يقرأ جدول الرحلات نفسه الذي تراه، ويستأذنك قبل أي حجز أو إلغاء.',
   examples: ['رحلة هادئة وقت الغروب لشخصين', 'ما أول رحلة غدًا؟', 'أرخص رحلة فيها أربعة مقاعد'],
+  needsAi: 'يجيب من حسابك أنت على أحد تطبيقات الذكاء الاصطناعي، وتربطه عندما تسأل. لا حساب لديك الآن؟',
+  example: {
+    watch: 'شاهد مثالًا مكتوبًا مسبقًا',
+    source: 'مثال مكتوب مسبقًا. لا يجيب هنا أي ذكاء اصطناعي.',
+    end: 'إنهاء المثال',
+    question: 'رحلة غروب لشخصين، واحجزها من فضلك',
+    looking: 'سأنظر في رحلات المساء.',
+    nothing: 'لا مركب فيه مقعدان وقت الغروب هذا الأسبوع.',
+    offer: (route, day, time) => `في رحلة **${route}** يوم ${day} الساعة ${time} مكان لشخصين. وافق على البطاقة ليتم الحجز.`,
+    booked: 'تم الحجز. هذا الكلام مكتوب مسبقًا، لكن الحجز حقيقي في هذه الصفحة، ويمكنك إلغاؤه من حجوزاتك.',
+    declined: 'حسنًا، لم يُحجز شيء. لا يستطيع المساعد الحجز بلا موافقتك.',
+    failed: 'تعذر الحجز هذه المرة.',
+  },
   placeholder: 'أي يوم تتمنى؟',
   question: 'سؤالك',
   send: 'اسأل',

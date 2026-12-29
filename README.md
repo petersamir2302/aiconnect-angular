@@ -45,6 +45,8 @@ No test needs an AI account. The browser tests put a wallet with a scripted mode
 
 **An answer that breaks off keeps what it did.** If the model fails right after a booking, Try again goes on from the booking instead of asking the question again, so one trip is never booked twice.
 
+**A visitor with no AI account can still see it work.** The chat offers a scripted example and says it is one. The script stands in for the model alone: the search, the approval card and the booking are real.
+
 **The library draws nothing.** The SDK's Web Components already work in Angular for a ready made chat. What was missing is the case where the chat belongs to your own interface.
 
 **The page runs under a strict security policy.** An account signed in on the page keeps its credential in the site's own storage, so no foreign script may run here. `vercel.json` allows the page itself, TensorPass, OpenRouter and the ports of the TensorPass app, and `npm run serve` sends the same headers, so the tests run under them.
