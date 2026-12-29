@@ -21,13 +21,26 @@ import { Language } from './language';
         @case ('noWallet') {
           @if (state.signInFailure) { <p class="alert">{{ words.signInFailed }}</p> }
           @if (state.free?.ended; as ended) { <p>{{ words.failures[ended] }}</p> }
+          @if (connection.localAccess() === 'denied') { <p class="alert">{{ words.appBlocked }}</p> }
         }
       }
     </div>
     <div class="row">
       @switch (state.status) {
         @case ('noWallet') {
-          <a class="button primary" target="_blank" rel="noreferrer" [href]="client.installUrl">{{ words.addWallet }}</a>
+          @let route = connection.walletRoute();
+          @switch (route.kind) {
+            @case ('install') {
+              <a class="button primary" target="_blank" rel="noreferrer" [href]="route.url">{{ words.addWallet }}</a>
+              <button type="button" (click)="client.reloadForWallet()">{{ words.walletAdded }}</button>
+            }
+            @case ('androidApp') { <button type="button" class="primary" (click)="client.handOverToApp()">{{ words.openApp }}</button> }
+            @case ('iphoneSafari') { <a class="button primary" target="_blank" rel="noreferrer" [href]="route.appUrl">{{ words.addWallet }}</a> }
+            @case ('iphoneBrowser') {
+              @if (route.safariUrl; as safari) { <a class="button primary" [href]="safari">{{ words.openSafari }}</a> }
+              <a class="button" [href]="route.appUrl">{{ words.openWallet }}</a>
+            }
+          }
           @for (account of client.webAccounts; track account) {
             <button type="button" (click)="client.signIn(account)">{{ words.signInWith(names[account]) }}</button>
           }

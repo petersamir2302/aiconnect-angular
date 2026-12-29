@@ -43,6 +43,9 @@ function open(replies: Reply[], options: Partial<AiChatOptions> = {}, state?: Co
       listener = next;
       return () => undefined;
     },
+    localAccess: 'unknown',
+    onLocalAccessChange: () => () => undefined,
+    onCarriedQuestion: () => () => undefined,
   };
   TestBed.configureTestingModule({ providers: [{ provide: AI_CONNECT, useValue: client as unknown as AiConnect }] });
   const callTool = vi.fn(async (_name: string, _args: Record<string, unknown>) => '{"ok":true}');

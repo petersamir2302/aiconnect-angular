@@ -40,7 +40,7 @@ export class Chat {
 | Export | What it is |
 | --- | --- |
 | `provideAiConnect(options)` | Provides the page's one `AiConnect` client, which `AI_CONNECT` injects. |
-| `AiConnection` | `state`, the connection as a signal; `answering`, what a question goes out on, free answers included; and `client`, for `connect()`, `signIn()` and `disconnect()`. |
+| `AiConnection` | `state`, the connection as a signal; `answering`, what a question goes out on, free answers included; and `client`, for `connect()`, `signIn()` and `disconnect()`. For a visitor without the wallet: `walletRoute`, how to get it on this device; `localAccess`, whether Android lets the page reach the app; `carryQuestion()`, which keeps a question on the way there; and `draft`, the question once it is back. |
 | `injectAiChat(options)` | A conversation: the signals `turns`, `busy` and `pending`, and `ask`, `stop`, `retry` and `clear`. It stops its answer when the component or service that created it goes away. |
 
 `retry` goes on from where a failed or stopped answer broke off. The calls that ran stay in the conversation, so the model knows what it did and does not book, pay or send twice.

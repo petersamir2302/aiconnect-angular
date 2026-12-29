@@ -91,11 +91,13 @@ test('a question asked before the visitor connects goes out once they do', async
   await expect(page.locator('.asked')).toHaveCount(1);
 });
 
-test('without a wallet the page offers one, and still books by hand', async ({ page }) => {
+test('without a wallet the page offers one, and still books by hand', async ({ page, isMobile }) => {
   await page.goto('/');
   await openChat(page);
   await ask(page, 'A sunset for two');
-  await expect(page.getByRole('link', { name: 'Add AI Wallet' })).toBeVisible();
+  // On an Android phone the wallet is an app, which the page opens itself.
+  await expect(isMobile ? page.getByRole('button', { name: 'Use the TensorPass app' })
+    : page.getByRole('link', { name: 'Add AI Wallet' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Sign in with OpenRouter/ })).toBeVisible();
   await closeChat(page);
   await page.locator('.days button').nth(2).click();
@@ -105,6 +107,30 @@ test('without a wallet the page offers one, and still books by hand', async ({ p
   await page.getByRole('button', { name: 'Cancel booking' }).click();
   await page.getByRole('button', { name: 'Yes, cancel' }).click();
   await expect(tickets(page)).toHaveCount(0);
+});
+
+test('the question is back in its box after the reload that starts a new wallet', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'A phone hands the page to an app and never reloads for an extension');
+  await page.goto('/');
+  await ask(page, 'A sunset for two');
+  await page.getByRole('button', { name: 'I added it, reload' }).click();
+  await expect(page.getByText('A sunset for two')).toHaveCount(0);
+  await expect(page.locator('#question')).toHaveValue('A sunset for two');
+});
+
+test('Chrome on an iPhone hands the question over to Safari', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({
+    baseURL, viewport: { width: 390, height: 844 },
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/138.0.7204.53 Mobile/15E148 Safari/604.1',
+  });
+  const page = await context.newPage();
+  await page.goto('/');
+  await openChat(page);
+  await ask(page, 'A sunset for two');
+  await expect(page.getByRole('link', { name: 'Continue in Safari' }))
+    .toHaveAttribute('href', /^x-safari-https?:.*#aiconnect-draft=A%20sunset%20for%20two$/);
+  await expect(page.getByRole('link', { name: 'Open in AI Wallet' })).toBeVisible();
+  await context.close();
 });
 
 test('Arabic turns the page around and keeps the conversation working', async ({ page }) => {

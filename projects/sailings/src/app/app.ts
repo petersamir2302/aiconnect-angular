@@ -1,6 +1,7 @@
 // The page: the week on the river, the visitor's bookings, and the assistant beside them.
 
-import { afterRenderEffect, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, ElementRef, inject, linkedSignal, viewChild } from '@angular/core';
+import { AiConnection } from 'ngx-aiconnect';
 import { Chat } from './chat';
 import { Language } from './language';
 import { River } from './river';
@@ -87,8 +88,10 @@ import { Tickets } from './tickets';
 export class App {
   protected readonly language = inject(Language);
   protected readonly sailings = inject(Sailings);
+  private readonly connection = inject(AiConnection);
   // On a phone the chat covers the page, and opens from a button. Beside the page, it is always there.
-  protected readonly chatOpen = signal(false);
+  // It opens by itself for a question brought back from the way to the wallet.
+  protected readonly chatOpen = linkedSignal(() => this.connection.draft() !== '');
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private readonly opener = viewChild.required<ElementRef<HTMLElement>>('opener');
   private wasOpen = false;

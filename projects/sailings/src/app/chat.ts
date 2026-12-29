@@ -121,6 +121,13 @@ export class Chat {
   });
 
   constructor() {
+    // A question brought back from the way to the wallet waits in its box for the visitor to send it.
+    afterRenderEffect(() => {
+      const draft = this.connection.draft();
+      if (draft) {
+        this.question().nativeElement.value = draft;
+      }
+    });
     afterRenderEffect(() => {
       this.chat.turns();
       this.chat.pending();

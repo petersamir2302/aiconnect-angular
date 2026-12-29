@@ -54,6 +54,11 @@ export interface Words {
   connect: string;
   connecting: string;
   addWallet: string;
+  walletAdded: string;
+  openApp: string;
+  appBlocked: string;
+  openSafari: string;
+  openWallet: string;
   signInWith: (name: string) => string;
   signingIn: (name: string) => string;
   signInFailed: string;
@@ -123,6 +128,11 @@ export const EN: Words = {
   connect: 'Connect your AI',
   connecting: 'Approve this site in the AI Wallet window.',
   addWallet: 'Add AI Wallet',
+  walletAdded: 'I added it, reload',
+  openApp: 'Use the TensorPass app',
+  appBlocked: 'Your browser blocks this site from reaching the app. Allow it in the site settings, then try again.',
+  openSafari: 'Continue in Safari',
+  openWallet: 'Open in AI Wallet',
   signInWith: (name) => `Sign in with ${name}`,
   signingIn: (name) => `Finish signing in to ${name} in its window.`,
   signInFailed: 'The sign in did not go through. You can try again.',
@@ -219,6 +229,11 @@ export const AR: Words = {
   connect: 'اربط حسابك',
   connecting: 'وافق على هذا الموقع في نافذة AI Wallet.',
   addWallet: 'أضف AI Wallet',
+  walletAdded: 'أضفتها، أعد التحميل',
+  openApp: 'استخدم تطبيق TensorPass',
+  appBlocked: 'يمنع متصفحك هذا الموقع من الوصول إلى التطبيق. اسمح به في إعدادات الموقع ثم حاول مرة أخرى.',
+  openSafari: 'أكمل في Safari',
+  openWallet: 'افتح في AI Wallet',
   signInWith: (name) => `سجّل الدخول عبر ${name}`,
   signingIn: (name) => `أكمل تسجيل الدخول إلى ${name} في نافذته.`,
   signInFailed: 'لم يكتمل تسجيل الدخول. يمكنك المحاولة مرة أخرى.',

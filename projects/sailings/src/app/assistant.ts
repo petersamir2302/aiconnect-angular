@@ -28,6 +28,7 @@ export class Assistant {
         untracked(() => {
           const question = this.waiting();
           this.waiting.set('');
+          this.connection.carryQuestion('');
           this.chat.ask(question);
         });
       }
@@ -45,13 +46,13 @@ export class Assistant {
     const text = question.trim();
     if (text && !this.chat.ask(text) && !this.chat.busy()) {
       this.waiting.set(text);
-      this.connection.client.carryQuestion(text);
+      this.connection.carryQuestion(text);
     }
   }
 
   startAgain(): void {
     this.waiting.set('');
-    this.connection.client.carryQuestion('');
+    this.connection.carryQuestion('');
     this.sailings.found.set(new Set());
     this.chat.clear();
   }
