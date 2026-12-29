@@ -152,6 +152,24 @@ test('Chrome on an iPhone hands the question over to Safari', async ({ browser, 
   await context.close();
 });
 
+test('picking a sail brings its details into view', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.days button').nth(2).click();
+  const sail = page.locator('.sail:not(.full)').first();
+  await sail.click();
+  const card = page.locator('app-sailing-card');
+  await expect(card).toBeFocused();
+  await expect(card.getByRole('button', { name: /^Book for/ })).toBeInViewport({ ratio: 1 });
+  // On a phone the button that opens the chat floats over the page, and leaves the whole card free.
+  const floating = page.locator('button.ask');
+  if (await floating.isVisible()) {
+    const top = (await floating.boundingBox())!.y;
+    await expect.poll(async () => { const box = (await card.boundingBox())!; return box.y + box.height; }).toBeLessThanOrEqual(top);
+  }
+  await card.getByRole('button', { name: 'Close' }).click();
+  await expect(sail).toBeFocused();
+});
+
 test('Arabic turns the page around and keeps the conversation working', async ({ page }) => {
   await installWallet(page);
   await page.goto('/');

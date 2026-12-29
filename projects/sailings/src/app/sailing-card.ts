@@ -1,13 +1,14 @@
 // The sailing the visitor picked on the river, with the seats to book. It books through the same tool as the
 // assistant, and without a card: the visitor's own click is the approval.
 
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { afterRenderEffect, Component, computed, ElementRef, inject, input, linkedSignal, signal } from '@angular/core';
 import { Language } from './language';
 import type { Sailing } from './model';
 import { Sailings } from './sailings';
 
 @Component({
   selector: 'app-sailing-card',
+  host: { role: 'region', tabindex: '-1', '[attr.aria-label]': 'language.text(sailing().route)' },
   template: `
     @let words = language.words();
     @let trip = sailing();
@@ -35,7 +36,7 @@ import { Sailings } from './sailings';
       <p class="order">{{ words.full }}</p>
     }
     @if (failed()) { <p role="alert" class="alert">{{ words.failures.site_tools_failed }}</p> }
-    <button type="button" class="close" [attr.aria-label]="words.close" (click)="sailings.openId.set(null)">×</button>
+    <button type="button" class="close" [attr.aria-label]="words.close" (click)="close()">×</button>
   `,
   styles: `
     :host { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 1rem 2rem; padding: 1.25rem;
@@ -65,6 +66,26 @@ export class SailingCard {
     const { departs, minutes } = this.sailing();
     return new Date(Date.parse(`2026-01-01T${departs}:00Z`) + minutes * 60_000).toISOString().slice(11, 16);
   });
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly id = computed(() => this.sailing().id);
+
+  constructor() {
+    // The card opens below the river, which on most screens is below the fold.
+    afterRenderEffect(() => {
+      this.id();
+      const { nativeElement } = this.host;
+      nativeElement.focus({ preventScroll: true });
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      nativeElement.scrollIntoView({ block: 'nearest', behavior: still ? 'instant' : 'smooth' });
+    });
+  }
+
+  // The focus goes back to the sail it came from.
+  protected close(): void {
+    this.sailings.openId.set(null);
+    document.getElementById(this.id())?.querySelector('button')?.focus();
+  }
 
   protected async book(): Promise<void> {
     this.working.set(true);
