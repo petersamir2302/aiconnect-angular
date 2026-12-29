@@ -32,6 +32,8 @@ export class Sailings {
   readonly today = signal('');
   readonly day = signal('');
   readonly found = signal<ReadonlySet<string>>(new Set());
+  // The booking the visitor just made by hand.
+  readonly justBooked = signal<string | null>(null);
   readonly openId = signal<string | null>(null);
 
   readonly days = computed(() => {
@@ -84,7 +86,8 @@ export class Sailings {
   }
 
   async book(sailingId: string, seats: number): Promise<void> {
-    await this.change('book_sailing', { sailing_id: sailingId, seats });
+    const { booked } = await this.change<{ booked: { ref: string } }>('book_sailing', { sailing_id: sailingId, seats });
+    this.justBooked.set(booked.ref);
   }
 
   async cancel(ref: string): Promise<void> {
@@ -110,9 +113,9 @@ export class Sailings {
     }
   }
 
-  private async change(tool: string, args: Record<string, unknown>): Promise<void> {
+  private async change<T>(tool: string, args: Record<string, unknown>): Promise<T> {
     try {
-      await this.call(tool, args);
+      return await this.call<T>(tool, args);
     } finally {
       // After a refusal too: the seats it was refused for are no longer what the page shows.
       await this.load();

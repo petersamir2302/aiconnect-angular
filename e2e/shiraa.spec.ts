@@ -219,6 +219,40 @@ test('a ninth booking is refused with the reason, which goes when another sail i
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+test('the keyboard keeps its place through a booking and a cancellation', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.days button').nth(2).click();
+  await page.locator('.sail:not(.full)').first().press('Enter');
+  await page.getByRole('button', { name: /^Book for/ }).press('Enter');
+  await expect(tickets(page)).toBeFocused();
+  await expect(page.getByRole('status')).toContainText('Booked. Your reference is SH-');
+  await page.getByRole('button', { name: 'Cancel booking' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Keep it' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Cancel booking' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Yes, cancel' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Your bookings' })).toBeFocused();
+  await expect(page.getByRole('status')).toContainText('is cancelled');
+});
+
+test('the focus is never behind the chat on a phone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'The chat is beside the page on a desktop');
+  await page.goto('/');
+  await expect(page.locator('.days')).toBeVisible();
+  await openChat(page);
+  await page.getByRole('button', { name: 'العربية' }).focus();
+  for (let steps = 0; steps < 24; steps += 1) {
+    const behind = () => page.evaluate(() => {
+      const chat = document.querySelector('#chat')!;
+      const focused = document.activeElement!;
+      return focused !== document.body && !chat.contains(focused) && focused.getBoundingClientRect().bottom > chat.getBoundingClientRect().top;
+    });
+    await expect.poll(behind).toBe(false);
+    await page.keyboard.press('Tab');
+  }
+});
+
 test('Arabic turns the page around and keeps the conversation working', async ({ page }) => {
   await installWallet(page);
   await page.goto('/');

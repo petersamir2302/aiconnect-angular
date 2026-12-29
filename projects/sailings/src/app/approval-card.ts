@@ -15,14 +15,16 @@ const SETTLE_MS = 500;
   template: `
     @let words = language.words();
     @let trip = details().sailing;
-    <section role="group" aria-labelledby="approval" tabindex="-1" #card>
+    <section role="group" aria-labelledby="approval" aria-describedby="approval-details" tabindex="-1" #card>
       <h3 id="approval">{{ details().cancels ? words.approveCancel : words.approveBook }}</h3>
+      <div id="approval-details">
       @if (trip) {
         <p><strong>{{ language.text(trip.route) }}</strong>, {{ language.date(trip.date, { weekday: 'long', day: 'numeric', month: 'long' }) }}, {{ language.time(trip.departs) }}</p>
         <p class="sum"><span>{{ language.seats(details().seats) }}</span><span>{{ words.total }} <b>{{ language.price(trip.priceEgp * details().seats) }}</b></span></p>
         @if (details().ref; as ref) { <p>{{ words.reference }} <bdi><b>{{ ref }}</b></bdi></p> }
       }
       @if (details().problem; as problem) { <p class="alert">{{ problem }}</p> }
+      </div>
       <div class="row">
         <button type="button" class="primary" [disabled]="details().problem" (click)="answer('approve')">{{ words.approve }}</button>
         <button type="button" (click)="answer('decline')">{{ words.decline }}</button>

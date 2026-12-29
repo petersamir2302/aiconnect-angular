@@ -89,6 +89,7 @@ const SHEET = '(max-width: 62rem)';
       aside:not(.open) { display: none; }
       .close { position: absolute; inset-block-start: .75rem; inset-inline-end: .75rem; display: block; width: 2.25rem; min-height: 2.25rem; padding: 0; font-size: 1.25rem; }
       .ask { position: fixed; inset-inline: 1rem; inset-block-end: 1rem; z-index: 1; display: block; box-shadow: 0 .25rem 1.25rem rgb(0 0 0 / .25); }
+      .layout:has(.open) + .ask { display: none; }
       .ask.waiting { border-color: var(--sun); background: var(--sun); color: var(--on-sun); }
     }
   `,

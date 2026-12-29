@@ -36,6 +36,8 @@ export interface Words {
   cancelSure: string;
   cancelYes: string;
   cancelNo: string;
+  booked: (ref: string) => string;
+  cancelled: (ref: string) => string;
   onBoat: string;
   chatTitle: string;
   chatOpen: string;
@@ -115,6 +117,8 @@ export const EN: Words = {
   cancelSure: 'Cancel it for good?',
   cancelYes: 'Yes, cancel',
   cancelNo: 'Keep it',
+  booked: (ref) => `Booked. Your reference is ${ref}.`,
+  cancelled: (ref) => `Booking ${ref} is cancelled.`,
   onBoat: 'on',
   chatTitle: 'Ask about a sailing',
   chatOpen: 'Ask the assistant',
@@ -226,6 +230,8 @@ export const AR: Words = {
   cancelSure: 'إلغاء نهائي؟',
   cancelYes: 'نعم، ألغِه',
   cancelNo: 'أبقِه',
+  booked: (ref) => `تم الحجز. رقم حجزك ${ref}.`,
+  cancelled: (ref) => `أُلغي الحجز ${ref}.`,
   onBoat: 'على',
   chatTitle: 'اسأل عن رحلة',
   chatOpen: 'اسأل المساعد',

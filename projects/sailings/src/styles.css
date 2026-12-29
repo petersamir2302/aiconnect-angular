@@ -18,6 +18,7 @@
   --dusk: light-dark(#eeb27c, #6b4033);
   --sun: light-dark(#f4b23f, #f4b23f);
   --on-sun: #2b1b00;
+  --focus: light-dark(#0b5563, #f4b23f);
   --alert: light-dark(#a3271f, #ffb0a6);
   --round: .875rem;
   font-family: 'Alexandria Variable', system-ui, sans-serif;
@@ -66,7 +67,7 @@ input:placeholder-shown { direction: inherit; }
 
 /* Browsers cut a placeholder at its own line, which is too short for the dots and hamzas of Arabic letters. */
 input::placeholder { overflow: visible; color: var(--muted); opacity: 1; }
-:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 @media (max-width: 62rem) {
